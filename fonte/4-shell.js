@@ -19,7 +19,7 @@ function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria
 function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
   const nav=vis.map(x=>`<button class="nav ${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="dot">${ic(x.ic,17)}</span>${x.nome}${x.id==='fiscal'?' <span class="tag" style="margin-left:auto;background:#262F4B;color:#AEB5C8">em breve</span>':''}</button>`).join('');
   const prim=vis.slice(0,4),resto=vis.slice(4);
-  return `<div class="shell"><aside class="side"><div class="brand"><div class="lg">${ic('trigo',22).replace('class="i"','class="i" style="stroke:#2A1C05;width:22px;height:22px"')}</div><div><b>Fornada</b><small>${esc(S.empresa||'Minha fábrica')}</small></div></div>
+  return `<div class="shell"><aside class="side"><div class="brand"><div class="lg"><span style="color:#2A1C05;display:grid">${ic('trigo',24)}</span></div><div><b>Fornada</b><small>${esc(S.empresa||'Minha fábrica')}</small></div></div>
    ${nav}<div class="sep"></div>
    <button class="nav" style="--a:#8D95AB" data-a="config"><span class="dot">${ic('cfg',17)}</span>Empresa e equipe</button>
    ${mostraInst()?`<button class="nav instbtn" style="--a:#D9A441" data-a="instalar"><span class="dot">${ic('baixar',17)}</span>Instalar o app</button>`:''}
@@ -64,7 +64,7 @@ function rotaUrl(cls){const ad=c=>[c.end,c.bairro,c.cidade].filter(Boolean).join
   return 'https://www.google.com/maps/dir/?api=1'+(o?'&origin='+encodeURIComponent(o):'')+'&destination='+encodeURIComponent(d)+(w?'&waypoints='+encodeURIComponent(w):'')+'&travelmode=driving'}
 
 /* ===== tela de entrada (cabe numa tela, sem rolar) ===== */
-const logoBig=()=>`<div class="lg">${ic('trigo',40).replace('class="i"','class="i" style="stroke:#2A1C05"')}</div>`;
+const logoBig=()=>`<div class="lg"><span style="color:#2A1C05;display:grid">${ic('trigo',44)}</span></div>`;
 function telaGate(){
   if(GATE==='carregando')return `<div class="gate"><div class="gbox">${logoBig()}<p style="margin-top:16px">Abrindo o Fornada…</p></div></div>`;
   if(GATE==='login')return `<div class="gate"><div class="gbox">${logoBig()}<h1>Fornada</h1><p>Gestão da fábrica de pão congelado: do pedido da padaria à entrega no caminhão.</p>
