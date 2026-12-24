@@ -32,7 +32,7 @@ create table public.pao_convites(
 create index pao_convites_email_idx on public.pao_convites(email);
 create table public.pao_registros(
   empresa_id uuid not null references public.pao_empresas(id) on delete cascade,
-  tipo text not null check (tipo in ('cfg','cliente','produto','regiao','pedido','lote','temp','veiculo','viagem','abast','equip','chamado','receita','treino','insumo','ficha','custo')),
+  tipo text not null check (tipo in ('cfg','cliente','produto','regiao','pedido','lote','temp','camara','veiculo','viagem','abast','equip','chamado','receita','treino','insumo','ficha','custo')),
   id text not null,
   cliente_id text,
   dados jsonb not null default '{}'::jsonb,
@@ -65,9 +65,9 @@ create function public.pao_pode(e uuid, t text, cid text) returns boolean langua
     when 'dono' then true when 'gerente' then true
     when 'comercial' then t in ('cliente','pedido','produto')
     when 'vendedor' then t in ('cliente','pedido')
-    when 'logistica' then t in ('regiao','pedido','viagem','abast','veiculo')
+    when 'logistica' then t in ('regiao','pedido','viagem','abast','veiculo','lote')
     when 'motorista' then t in ('pedido','viagem','abast')
-    when 'producao' then t in ('lote','temp','insumo','ficha')
+    when 'producao' then t in ('lote','temp','camara','insumo','ficha')
     when 'tecnico' then t in ('equip','chamado','treino','receita')
     when 'financeiro' then t in ('pedido','cliente','insumo','ficha','custo')
     when 'cliente' then t in ('pedido','chamado') and cid is not null and cid=public.pao_cli(e)

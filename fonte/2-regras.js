@@ -66,8 +66,9 @@ function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi
  s.veiculos[0].km=km1;s.veiculos[1].km=km2;
  s.viagens=[{id:uid(),data:addD(t,-1),veic:v1,mot:'Motorista Exemplo',regs:[rm],kmSai:km1-80,kmVolta:km1-38,prev:16},{id:uid(),data:addD(t,-1),veic:v2,mot:'Entregador Teste',regs:[rs],kmSai:km2-120,kmVolta:km2-58,prev:60}];
  /* produção */
- [-2,-1].forEach(d=>[f6,f12,int].forEach((pid,i)=>{const p=s.produtos.find(x=>x.id===pid);s.lotes.push({id:uid(),prod:pid,data:addD(t,d),qtd:40+i*10,val:addD(t,d+p.val),cod:addD(t,d).replace(/-/g,'').slice(2)+'-'+(i+1),local:'Câmara 1'})}));
- for(let d=-6;d<=0;d++)['07:00','15:00'].forEach((h,i)=>s.temps.push({id:uid(),data:addD(t,d),hora:h,camara:'Câmara 1',temp:d===-3&&i?-15.5:-19-((d+i)%3),resp:'Responsável exemplo'}));
+ s.camaras=[1,2,3,4,5].map(n=>({id:uid(),nome:'Câmara '+n,tipo:'Estocagem',max:-18,min:'',cap:2500,ativo:true})).concat([{id:uid(),nome:'Túnel de congelamento',tipo:'Túnel de congelamento',max:-25,min:'',cap:600,ativo:true}]);
+ [-2,-1].forEach((d,di)=>[f6,f12,int].forEach((pid,i)=>{const p=s.produtos.find(x=>x.id===pid);const c=s.camaras[(di*3+i)%5];s.lotes.push({id:uid(),prod:pid,data:addD(t,d),qtd:40+i*10,val:addD(t,d+p.val),cod:addD(t,d).replace(/-/g,'').slice(2)+'-'+(i+1),cam:c.id,local:c.nome,cams:{[c.id]:40+i*10}})}));
+ for(let d=-6;d<=0;d++)['07:00','15:00'].forEach((h,i)=>s.camaras.forEach((c,ci)=>s.temps.push({id:uid(),data:addD(t,d),hora:h,cam:c.id,camara:c.nome,temp:ci===5?-32-((d+i)%3):(d===-1&&i&&ci===2?-15.5:-19-((d+i+ci)%3)),resp:'Responsável exemplo'})));
  /* comodato */
  const E=(tipo,marca,serie,c,valor,minimo,st)=>({id:uid(),tipo,marca,modelo:'Modelo exemplo',serie,cli:c?c.id:'',inst:addD(t,-120),valor,minimo,st:st||'instalado',exemplo:true});
  s.equips=[E('Forno turbo','Marca exemplo','FT-0001',cl[0],9500,1200),E('Climatizadora','Marca exemplo','CL-0002',cl[0],7800,0),E('Freezer','Marca exemplo','FZ-0003',cl[1],3200,600),E('Forno turbo','Marca exemplo','FT-0004',cl[3],9500,1500),E('Freezer','Marca exemplo','FZ-0005',cl[6],3200,700),E('Forno turbo','Marca exemplo','FT-0006',null,9500,0,'estoque')];
@@ -84,3 +85,20 @@ function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi
  s.custos=[{id:uid(),nome:'Aluguel (exemplo)',tipo:'fixo',valor:6000},{id:uid(),nome:'Folha de pagamento (exemplo)',tipo:'fixo',valor:28000},{id:uid(),nome:'Energia da câmara e túnel (exemplo)',tipo:'fixo',valor:5200},{id:uid(),nome:'Comissão do vendedor (exemplo)',tipo:'variavel',pct:3},{id:uid(),nome:'Taxa de boleto/cartão (exemplo)',tipo:'variavel',pct:1.5}];
  s.exemplo=true;return s}
 function proxEntregaS(s,c){const old=S;S=s;const r=proxEntrega(c).data;S=old;return r}
+
+/* ===== câmaras frias: cada uma com nome, faixa de temperatura e estoque ===== */
+const TIPOS_CAM=['Estocagem','Túnel de congelamento','Antecâmara','Expedição','Outra'];
+const camOf=id=>S.camaras.find(c=>c.id===id);
+const camMax=c=>c&&c.max!==''&&c.max!=null?num(c.max):-18;
+const camMin=c=>c&&c.min!==''&&c.min!=null?num(c.min):null;
+const camDe=x=>camOf(x.cam)||S.camaras.find(c=>c.nome===x.camara);
+function tempFora(x){const c=camDe(x);const mn=camMin(c);return num(x.temp)>camMax(c)||(mn!=null&&num(x.temp)<mn)}
+function cmsLote(l){if(l.cams)return l.cams;const c=camOf(l.cam)||S.camaras.find(c=>c.nome===l.local);return c?{[c.id]:num(l.qtd)}:{}}
+const saldoLote=l=>sum(Object.values(cmsLote(l)),v=>v);
+function estoqueCam(id){return S.lotes.map(l=>[l,num(cmsLote(l)[id])]).filter(x=>x[1]>0)}
+function leiturasCam(id){const c=camOf(id);return S.temps.filter(x=>x.cam===id||(!x.cam&&c&&x.camara===c.nome))}
+function ultTemp(id){return by(leiturasCam(id),x=>x.data+(x.hora||'')).pop()}
+function faixaTxt(c){const mn=camMin(c);return mn!=null?`entre ${N(mn,0)} e ${N(camMax(c),0)} °C`:`até ${N(camMax(c),0)} °C`}
+/* dados antigos: cria as câmaras a partir dos nomes já usados nas leituras e nos lotes */
+function garanteCamaras(){if(S.camaras.length||!pode('camara'))return;const nomes=[...new Set([...S.temps.map(x=>x.camara),...S.lotes.map(x=>x.local)].filter(Boolean))];if(!nomes.length)return;
+  nomes.forEach(n=>S.camaras.push({id:uid(),nome:n,tipo:'Estocagem',max:-18,min:'',cap:'',ativo:true}));save()}

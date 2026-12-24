@@ -64,7 +64,7 @@ const AREAS=[
  {id:'inicio',nome:'Início',desc:'Visão geral da fábrica hoje',cor:'#8A5A12',ct:'#FBF3E4',ic:'trigo',subs:[['painel','Painel do dia']]},
  {id:'comercial',nome:'Comercial',desc:'Clientes, preços, pedidos do portal e do vendedor',cor:'#2445A8',ct:'#E9EEFB',ic:'comercial',subs:[['painel','Painel de vendas'],['pedidos','Pedidos'],['clientes','Clientes e preços'],['produtos','Produtos']]},
  {id:'logistica',nome:'Logística',desc:'Regiões, rotas, entregas, frota, km e combustível',cor:'#B23A0B',ct:'#FDEEE6',ic:'logistica',subs:[['rotas','Rotas do dia'],['regioes','Regiões e dias'],['frota','Frota e km'],['combustivel','Combustível e consumo']]},
- {id:'producao',nome:'Produção',desc:'Programação, câmara fria, lote e validade',cor:'#0B7285',ct:'#E3F4F7',ic:'producao',subs:[['programa','Programação'],['lotes','Lotes e validade'],['camara','Câmara fria']]},
+ {id:'producao',nome:'Produção',desc:'Programação, câmaras frias, estoque, lote e validade',cor:'#0B7285',ct:'#E3F4F7',ic:'producao',subs:[['programa','Programação'],['lotes','Lotes e validade'],['camara','Câmaras frias']]},
  {id:'comodato',nome:'Comodato e Técnico',desc:'Equipamentos, contratos, mínimo combinado e chamados',cor:'#5F3DC4',ct:'#EFEAFC',ic:'comodato',subs:[['equips','Equipamentos'],['minimo','Mínimo x compra'],['chamados','Chamados']]},
  {id:'treino',nome:'Treinamento',desc:'Receitas, guia de preparo e registro de treinados',cor:'#C2255C',ct:'#FCE8EF',ic:'treino',subs:[['receitas','Receitas'],['preparo','Guia de preparo'],['treinados','Treinados'],['cardapio','Cardápio de fotos']]},
  {id:'financeiro',nome:'Custos e Financeiro',desc:'Custo por kg, insumos, custos, margem e contas a receber',cor:'#237032',ct:'#E7F5EA',ic:'financeiro',subs:[['receber','Contas a receber'],['margem','Margem e lucro'],['custokg','Custo por kg'],['insumos','Insumos e matéria-prima'],['custos','Custos fixos e variáveis']]},
@@ -78,7 +78,7 @@ const PERFIS={
 };
 const PAPEIS={dono:'Dono',gerente:'Gerente',comercial:'Comercial',vendedor:'Vendedor',logistica:'Logística',motorista:'Entregador',producao:'Produção',tecnico:'Técnico e treinamento',financeiro:'Financeiro',cliente:'Cliente (portal)',pendente:'Aguardando'};
 const AREAS_PAPEL={dono:null,gerente:null,local:null,comercial:['inicio','comercial','treino'],logistica:['inicio','logistica','comercial'],producao:['inicio','producao','financeiro'],tecnico:['inicio','comodato','treino'],financeiro:['inicio','financeiro','comercial','fiscal']};
-const PODE={dono:'*',gerente:'*',local:'*',comercial:['cliente','pedido','produto'],vendedor:['cliente','pedido'],logistica:['regiao','pedido','viagem','abast','veiculo'],motorista:['pedido','viagem','abast'],producao:['lote','temp','insumo','ficha'],tecnico:['equip','chamado','treino','receita'],financeiro:['pedido','cliente','insumo','ficha','custo'],cliente:['pedido','chamado']};
+const PODE={dono:'*',gerente:'*',local:'*',comercial:['cliente','pedido','produto'],vendedor:['cliente','pedido'],logistica:['regiao','pedido','viagem','abast','veiculo','lote'],motorista:['pedido','viagem','abast'],producao:['lote','temp','camara','insumo','ficha'],tecnico:['equip','chamado','treino','receita'],financeiro:['pedido','cliente','insumo','ficha','custo'],cliente:['pedido','chamado']};
 const STP={novo:['Novo','warn'],aceito:['Aceito','ar'],producao:['Em produção','ar'],carregado:['No caminhão','ar'],entregue:['Entregue','ok'],cancelado:['Cancelado','bad']};
 const ORIG={portal:'Portal',vendedor:'Vendedor',escritorio:'Escritório'};
 const CATS=['Pão francês','Integral','Pão doce','Baguete','Recheado','Massa','Outros'];
@@ -86,8 +86,8 @@ const TIPOS_EQ=['Forno turbo','Climatizadora','Freezer','Ultracongelador','Câma
 
 /* ===== estado ===== */
 let S=null;
-function vazio(){return {empresa:'',codigo:'',cfg:{corte:'16:00',minimo:150,fabrica:'',kgMes:0,diesel:6.2},clientes:[],produtos:[],regioes:[],pedidos:[],lotes:[],temps:[],veiculos:[],viagens:[],abast:[],equips:[],chamados:[],receitas:[],treinos:[],insumos:[],fichas:[],custos:[]}}
-const COLS={cliente:'clientes',produto:'produtos',regiao:'regioes',pedido:'pedidos',lote:'lotes',temp:'temps',veiculo:'veiculos',viagem:'viagens',abast:'abast',equip:'equips',chamado:'chamados',receita:'receitas',treino:'treinos',insumo:'insumos',ficha:'fichas',custo:'custos'};
+function vazio(){return {empresa:'',codigo:'',cfg:{corte:'16:00',minimo:150,fabrica:'',kgMes:0,diesel:6.2},clientes:[],produtos:[],regioes:[],pedidos:[],lotes:[],temps:[],camaras:[],veiculos:[],viagens:[],abast:[],equips:[],chamados:[],receitas:[],treinos:[],insumos:[],fichas:[],custos:[]}}
+const COLS={cliente:'clientes',produto:'produtos',regiao:'regioes',pedido:'pedidos',lote:'lotes',temp:'temps',camara:'camaras',veiculo:'veiculos',viagem:'viagens',abast:'abast',equip:'equips',chamado:'chamados',receita:'receitas',treino:'treinos',insumo:'insumos',ficha:'fichas',custo:'custos'};
 const cliOf=id=>S.clientes.find(c=>c.id===id)||{id,nome:'Cliente removido',precos:{}};
 const prodOf=id=>S.produtos.find(p=>p.id===id)||{id,nome:'Produto removido',preco:0,peso:0};
 const regOf=id=>S.regioes.find(r=>r.id===id);
