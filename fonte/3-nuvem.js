@@ -76,7 +76,7 @@ async function posLogin(){MODO='nuvem';try{localStorage.removeItem('fornada_modo
   const ok=MINHAS.filter(a=>a.papel!=='pendente');const a=ok.find(x=>x.id===ult)||(ok.length===1?ok[0]:null);
   if(a)return carregarEmpresa(a);GATE=MINHAS.length&&!ok.length?'pendente':'empresas';render()}
 function entrarLocal(){MODO='local';PAPEL='dono';try{localStorage.setItem('fornada_modo','local')}catch(e){}
-  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}/* exemplo antigo, de antes das câmaras frias: troca pelo exemplo novo (com 6 câmaras) */if(s&&s.exemplo&&!(s.temps||[]).some(x=>x.cam))s=null;S=s?Object.assign(vazio(),s):demo();if(!s)salvarLocal();
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}/* exemplo antigo, de antes das câmaras frias: troca pelo exemplo novo (com 6 câmaras) */if(s&&s.exemplo&&!s.exemplo2)s=null;S=s?Object.assign(vazio(),s):demo();if(!s)salvarLocal();
   try{VER=localStorage.getItem('fornada_ver')||null}catch(e){}ajustaNav();GATE='';render();abrirQR()}
 async function sair(){try{localStorage.removeItem('fornada_modo');localStorage.removeItem('fornada_ultima');localStorage.removeItem('fornada_ver')}catch(e){}VER=null;if(CANAL&&SB)SB.removeChannel(CANAL);CANAL=null;EMP=null;PAPEL=null;fecha();if(USER&&SB){try{await SB.auth.signOut()}catch(e){}}USER=null;MODO=null;GATE='login';render()}
 async function entrarGoogle(){if(!SB)return toast('Sem conexão com o servidor de login');const {error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});if(error)toast('Erro no login: '+error.message)}

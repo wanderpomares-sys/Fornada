@@ -168,7 +168,7 @@ function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi
  /* produção */
  s.camaras=[1,2,3,4,5].map(n=>({id:uid(),nome:'Câmara '+n,tipo:'Estocagem',max:-18,min:'',cap:2500,ativo:true})).concat([{id:uid(),nome:'Túnel de congelamento',tipo:'Túnel de congelamento',max:-25,min:'',cap:600,ativo:true}]);
  [-2,-1].forEach((d,di)=>[f6,f12,int].forEach((pid,i)=>{const p=s.produtos.find(x=>x.id===pid);const c=s.camaras[(di*3+i)%5];s.lotes.push({id:uid(),prod:pid,data:addD(t,d),qtd:40+i*10,val:addD(t,d+p.val),cod:addD(t,d).replace(/-/g,'').slice(2)+'-'+(i+1),cam:c.id,local:c.nome,cams:{[c.id]:40+i*10}})}));
- for(let d=-6;d<=0;d++)['07:00','15:00'].forEach((h,i)=>s.camaras.forEach((c,ci)=>s.temps.push({id:uid(),data:addD(t,d),hora:h,cam:c.id,camara:c.nome,temp:ci===5?-32-((d+i)%3):(d===-1&&i&&ci===2?-15.5:-19-((d+i+ci)%3)),resp:'Responsável exemplo'})));
+ for(let d=-6;d<=0;d++)['07:00','15:00'].forEach((h,i)=>s.camaras.forEach((c,ci)=>s.temps.push({id:uid(),data:addD(t,d),hora:h,cam:c.id,camara:c.nome,temp:ci===5?-32-Math.abs((d+i)%3):(d===-1&&i&&ci===2?-15.5:-19-Math.abs((d+i+ci)%3)),resp:'Responsável exemplo'})));
  /* comodato */
  const E=(tipo,marca,serie,c,valor,minimo,st)=>({id:uid(),tipo,marca,modelo:'Modelo exemplo',serie,cli:c?c.id:'',inst:addD(t,-120),valor,minimo,st:st||'instalado',exemplo:true});
  s.equips=[E('Forno turbo','Marca exemplo','FT-0001',cl[0],9500,1200),E('Climatizadora','Marca exemplo','CL-0002',cl[0],7800,0),E('Freezer','Marca exemplo','FZ-0003',cl[1],3200,600),E('Forno turbo','Marca exemplo','FT-0004',cl[3],9500,1500),E('Freezer','Marca exemplo','FZ-0005',cl[6],3200,700),E('Forno turbo','Marca exemplo','FT-0006',null,9500,0,'estoque')];
@@ -183,7 +183,7 @@ function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi
  const [far,fer,sal,mel,acu,gor,fint]=s.insumos.map(i=>i.id);
  s.fichas=[{id:f6,rend:10.5,itens:[[far,6],[fer,.12],[sal,.12],[mel,.06],[gor,.12]],emb:.35},{id:int,rend:10.5,itens:[[fint,3.5],[far,2.5],[fer,.14],[sal,.12],[acu,.2]],emb:.35},{id:f12,kgDireto:2.4,emb:.35},{id:f4,kgDireto:2.35,emb:.35},{id:f18,kgDireto:2.45,emb:.35}];
  s.custos=[{id:uid(),nome:'Aluguel (exemplo)',tipo:'fixo',valor:6000},{id:uid(),nome:'Folha de pagamento (exemplo)',tipo:'fixo',valor:28000},{id:uid(),nome:'Energia da câmara e túnel (exemplo)',tipo:'fixo',valor:5200},{id:uid(),nome:'Comissão do vendedor (exemplo)',tipo:'variavel',pct:3},{id:uid(),nome:'Taxa de boleto/cartão (exemplo)',tipo:'variavel',pct:1.5}];
- s.exemplo=true;return s}
+ s.exemplo=true;s.exemplo2=true;return s}
 function proxEntregaS(s,c){const old=S;S=s;const r=proxEntrega(c).data;S=old;return r}
 
 /* ===== câmaras frias: cada uma com nome, faixa de temperatura e estoque ===== */
@@ -280,7 +280,7 @@ async function posLogin(){MODO='nuvem';try{localStorage.removeItem('fornada_modo
   const ok=MINHAS.filter(a=>a.papel!=='pendente');const a=ok.find(x=>x.id===ult)||(ok.length===1?ok[0]:null);
   if(a)return carregarEmpresa(a);GATE=MINHAS.length&&!ok.length?'pendente':'empresas';render()}
 function entrarLocal(){MODO='local';PAPEL='dono';try{localStorage.setItem('fornada_modo','local')}catch(e){}
-  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}/* exemplo antigo, de antes das câmaras frias: troca pelo exemplo novo (com 6 câmaras) */if(s&&s.exemplo&&!(s.temps||[]).some(x=>x.cam))s=null;S=s?Object.assign(vazio(),s):demo();if(!s)salvarLocal();
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}/* exemplo antigo, de antes das câmaras frias: troca pelo exemplo novo (com 6 câmaras) */if(s&&s.exemplo&&!s.exemplo2)s=null;S=s?Object.assign(vazio(),s):demo();if(!s)salvarLocal();
   try{VER=localStorage.getItem('fornada_ver')||null}catch(e){}ajustaNav();GATE='';render();abrirQR()}
 async function sair(){try{localStorage.removeItem('fornada_modo');localStorage.removeItem('fornada_ultima');localStorage.removeItem('fornada_ver')}catch(e){}VER=null;if(CANAL&&SB)SB.removeChannel(CANAL);CANAL=null;EMP=null;PAPEL=null;fecha();if(USER&&SB){try{await SB.auth.signOut()}catch(e){}}USER=null;MODO=null;GATE='login';render()}
 async function entrarGoogle(){if(!SB)return toast('Sem conexão com o servidor de login');const {error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});if(error)toast('Erro no login: '+error.message)}
