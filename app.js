@@ -673,14 +673,13 @@ const dbr=s=>s?s.split('-').reverse().join('/'):'';
 function urlPrep(pid){return location.origin+location.pathname+'?prep='+(MODO==='nuvem'&&EMP?EMP.id:'teste')+':'+pid}
 ACOES.etiquetas=()=>{const l=S.lotes.slice().sort((a,b)=>b.data.localeCompare(a.data));if(l.length)formEtiquetas(l[0].id)};
 function etiquetaHTML(lt,f,o){const p=prodOf(lt.prod),F=FMT_ETQ[f],pq=F.h<45;const emp=S.cfg.rotulo||S.empresa||'';const cons=S.cfg.conserva||'Conservar congelado a -18 °C ou mais frio.';
-  const peso=num(p.peso)?`${N(p.peso,num(p.peso)%1?1:0)} kg`:'';const un=num(p.un)?`${N(p.un)} un`:'';
-  return `<div class="etq" style="width:${F.w}mm;height:${F.h}mm"><div class="tx">
-   <div class="emp">${esc(String(emp).split('\n')[0])}</div><div class="pn">${esc(p.nome)}</div>
-   <div class="ln"><b>${[peso&&'Peso líquido '+peso,un].filter(Boolean).join(' · ')}</b></div>
-   <div class="ln dt"><span>FAB <b>${dbr(lt.data)}</b></span><span>VAL <b>${dbr(lt.val)}</b></span><span>LOTE <b>${esc(lt.cod)}</b></span></div>
-   ${!pq&&o.ingr&&p.ingr?`<div class="sm">Ingredientes: ${esc(p.ingr)}</div>`:''}${p.alerg?`<div class="al">${esc(p.alerg)}</div>`:''}
-   <div class="sm"><b>${esc(cons)}</b></div>${!pq&&String(emp).includes('\n')?`<div class="xs">${esc(String(emp).split('\n').slice(1).join(' · '))}</div>`:''}
-  </div>${o.qr?`<div class="qr">${qrSvg(urlPrep(p.id))}<div class="xs">Modo de preparo</div></div>`:''}</div>`}
+  const peso=num(p.peso)?`${N(p.peso,num(p.peso)%1?1:0)} kg`:'';const un=num(p.un)?`${N(p.un)} un`:'';const L=String(emp).split('\n');
+  return `<div class="etq ${pq?'et-p':'et-g'}" style="width:${F.w}mm;height:${F.h}mm"><div class="et-tx">
+   <div><div class="et-emp">${esc(L[0])}</div><div class="et-pn">${esc(p.nome)}</div><div class="et-ln">${[peso&&'Peso líquido <b>'+peso+'</b>',un&&'<b>'+un+'</b>'].filter(Boolean).join(' · ')}</div></div>
+   <div class="et-dt"><span>FAB<b>${dbr(lt.data)}</b></span><span>VAL<b>${dbr(lt.val)}</b></span><span>LOTE<b>${esc(lt.cod)}</b></span></div>
+   <div>${!pq&&o.ingr&&p.ingr?`<div class="et-sm">Ingredientes: ${esc(p.ingr)}</div>`:''}${p.alerg?`<div class="et-al">${esc(p.alerg)}</div>`:''}
+   <div class="et-sm"><b>${esc(cons)}</b></div>${!pq&&L.length>1?`<div class="et-xs">${esc(L.slice(1).join(' · '))}</div>`:''}</div>
+  </div>${o.qr?`<div class="et-qr">${qrSvg(urlPrep(p.id))}<div class="et-xs">Modo de preparo</div></div>`:''}</div>`}
 function formEtiquetas(lid){const lt=S.lotes.find(x=>x.id===lid);if(!lt)return;const p=prodOf(lt.prod);
   const s=sheet(`<h3>Etiquetas · ${esc(p.nome)}</h3><p class="small muted">Lote ${esc(lt.cod)} · fabricado ${fd(lt.data)} · validade ${fd(lt.val)}</p>
    <form id="fet"><div class="two"><div><label>Lote</label><select name="lote">${opts(S.lotes.slice().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,60).map(x=>[x.id,x.cod+' · '+prodOf(x.prod).nome]),lid)}</select></div><div><label>Quantas etiquetas</label><input name="qtd" inputmode="numeric" value="${num(lt.qtd)||1}"></div></div>
@@ -694,10 +693,13 @@ function formEtiquetas(lid){const lt=S.lotes.find(x=>x.id===lid);if(!lt)return;c
   const prev=()=>{const o=op();const l2=S.lotes.find(x=>x.id===o.lote)||lt;$('etqprev').innerHTML=`<div style="background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)">${etiquetaHTML(l2,o.fmt,o)}</div><style>${CSS_ETQ}</style>`};
   f.elements.lote.onchange=()=>{const l2=S.lotes.find(x=>x.id===f.elements.lote.value);if(l2)f.elements.qtd.value=num(l2.qtd)||1;prev()};['fmt','qr','ingr'].forEach(k=>f.elements[k].onchange=prev);prev();
   f.onsubmit=e=>{e.preventDefault();const o=op();try{localStorage.setItem('fornada_etq',o.fmt)}catch(x){}const l2=S.lotes.find(x=>x.id===o.lote)||lt;imprimirEtiquetas(l2,o)}}
-const CSS_ETQ=`.etq{box-sizing:border-box;display:flex;gap:2mm;padding:2.2mm 2.6mm;font-family:Arial,Helvetica,sans-serif;color:#000;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
-.etq .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.6mm}.etq .emp{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
-.etq .pn{font-size:12pt;font-weight:800;line-height:1.05}.etq .ln{font-size:7.5pt}.etq .dt{display:flex;gap:2.5mm;flex-wrap:wrap}.etq .sm{font-size:5.8pt;line-height:1.15}
-.etq .xs{font-size:5pt;line-height:1.1}.etq .al{font-size:6.5pt;font-weight:800;text-transform:uppercase}.etq .qr{width:19mm;flex:none;text-align:center}.etq .qr svg{width:19mm;height:19mm;display:block}`;
+const CSS_ETQ=`.etq{box-sizing:border-box;display:flex;gap:2.5mm;padding:2.5mm 3mm;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;overflow:hidden;page-break-inside:avoid;break-inside:avoid;text-align:left;line-height:1.15}
+.etq .et-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:1mm}.etq .et-emp{font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.etq .et-pn{font-weight:800;line-height:1.02;margin:.6mm 0}.etq .et-dt{display:flex;gap:3mm;flex-wrap:wrap;border-top:.3mm solid #000;border-bottom:.3mm solid #000;padding:1mm 0}
+.etq .et-dt span{display:flex;flex-direction:column;font-size:.72em}.etq .et-dt b{font-size:1.38em}.etq .et-al{font-weight:800;text-transform:uppercase}
+.etq .et-qr{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8mm;text-align:center}.etq .et-qr svg{display:block;width:100%;height:auto}
+.et-g{font-size:10pt}.et-g .et-emp{font-size:7.5pt}.et-g .et-pn{font-size:17pt}.et-g .et-sm{font-size:6.8pt}.et-g .et-xs{font-size:5.6pt}.et-g .et-al{font-size:8pt}.et-g .et-qr{width:25mm}
+.et-p{font-size:7.2pt;padding:1.8mm 2.2mm;gap:1.8mm}.et-p .et-emp{font-size:5.6pt}.et-p .et-pn{font-size:11pt}.et-p .et-sm{font-size:5.2pt}.et-p .et-xs{font-size:4.6pt}.et-p .et-al{font-size:5.8pt}.et-p .et-qr{width:16mm}.et-p .et-dt{gap:2mm;padding:.6mm 0}`;
 function imprimirEtiquetas(lt,o){const F=FMT_ETQ[o.fmt];const um=etiquetaHTML(lt,o.fmt,o);const todas=Array.from({length:o.qtd},()=>um).join('');
   const corpo=F.cols>1?`<div style="display:grid;grid-template-columns:repeat(${F.cols},${F.w}mm);grid-auto-rows:${F.h}mm;justify-content:center;padding-top:${(297-7*F.h)/2}mm">${todas}</div>`:todas;
   const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas ${esc(lt.cod)}</title><style>@page{size:${F.pag};margin:0}body{margin:0}${CSS_ETQ}${F.cols>1?'':'.etq{page-break-after:always;break-after:page}'}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
