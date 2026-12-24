@@ -12,14 +12,14 @@ function render(){const app=$('app');
   setCor();const pf=perfilAt();
   app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();
   try{(pf?VIEWS[PTAB]:VIEWS[AREA+'_'+SUB]||VIEWS.vazio)()}catch(e){console.error(e);$('main').innerHTML=`<div class="alert bad">Algo deu errado nesta tela: ${esc(e.message)}</div>`}
-  marcaSync();resolveFotos()}
+  marcaSync();resolveFotos();const sb=document.querySelector('.subs .sub.on');if(sb&&sb.parentElement)sb.parentElement.scrollLeft=Math.max(0,sb.offsetLeft-16)}
 function syncChip(){const [c,t]=syncInfo();return `<button class="chip-sync" data-a="syncInfo" title="${esc(t)}"><i id="syncDot" style="background:${c}"></i><span id="syncTxt" class="hide-m">${esc(t)}</span></button>`}
-function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;border:0;font-size:13px;font-weight:600">
+function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;border:0;font-size:13px;font-weight:600">
   ${[['','Escritório'],['vendedor','Vendedor'],['motorista','Entregador'],['cliente','Portal do cliente']].map(([v,n])=>`<option value="${v}" style="color:#000" ${(VER||'')===v?'selected':''}>Ver como: ${n}</option>`).join('')}</select>`}
 function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
   const nav=vis.map(x=>`<button class="nav ${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="dot">${ic(x.ic,17)}</span>${x.nome}${x.id==='fiscal'?' <span class="tag" style="margin-left:auto;background:#262F4B;color:#AEB5C8">em breve</span>':''}</button>`).join('');
   const prim=vis.slice(0,4),resto=vis.slice(4);
-  return `<div class="shell"><aside class="side"><div class="brand"><div class="lg"><span style="color:#2A1C05;display:grid">${ic('trigo',24)}</span></div><div><b>Fornada</b><small>${esc(S.empresa||'Minha fábrica')}</small></div></div>
+  return `<div class="shell"><aside class="side"><div class="brand"><img class="lg" src="logo.svg" alt="Fornada"><div><b>Fornada</b><small>${esc(S.empresa||'Minha fábrica')}</small></div></div>
    ${nav}<div class="sep"></div>
    <button class="nav" style="--a:#8D95AB" data-a="config"><span class="dot">${ic('cfg',17)}</span>Empresa e equipe</button>
    ${mostraInst()?`<button class="nav instbtn" style="--a:#D9A441" data-a="instalar"><span class="dot">${ic('baixar',17)}</span>Instalar o app</button>`:''}
@@ -29,7 +29,7 @@ function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
    <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
    ${a.subs.length>1?`<nav class="subs">${a.subs.map(([id,n])=>`<button class="sub ${id===SUB?'on':''}" data-sub="${id}">${n}</button>`).join('')}</nav>`:'<div style="height:16px"></div>'}</header>
    <main class="content" id="main"></main></div></div>
-  <nav class="bot">${prim.map(x=>`<button class="${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="bd">${ic(x.ic)}</span>${x.nome.split(' ')[0]}</button>`).join('')}
+  <nav class="bot">${prim.map(x=>`<button class="${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="bd">${ic(x.ic)}</span><span>${{inicio:'Início',comercial:'Comercial',logistica:'Logística',producao:'Produção'}[x.id]||x.nome.split(' ')[0]}</span></button>`).join('')}
    ${resto.length?`<button class="${resto.some(x=>x.id===AREA)?'on':''}" style="--a:${(resto.find(x=>x.id===AREA)||resto[0]).cor}" data-a="maisAreas"><span class="bd">${ic('mais')}</span>Mais</button>`:''}</nav>`}
 function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB);
   const nome=pf==='cliente'?cliOf(cliAtual()).nome:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||P.nome;
@@ -38,7 +38,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
    <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
    <nav class="subs hide-m" style="padding-top:14px">${P.tabs.map(([id,n])=>`<button class="sub ${id===PTAB?'on':''}" style="border-radius:12px" data-ptab="${id}">${n}</button>`).join('')}</nav></header>
   <main class="content" id="main" style="max-width:860px;margin:0 auto"></main></div></div>
-  <nav class="bot" style="--a:${P.cor}">${P.tabs.map(([id,n,i])=>`<button class="${id===PTAB?'on':''}" style="--a:${P.cor}" data-ptab="${id}"><span class="bd">${ic(i)}</span>${n.split(' ')[0]==='Meus'?n.split(' ')[1].replace(/^./,c=>c.toUpperCase()):n.split(' ')[0]}</button>`).join('')}</nav>`}
+  <nav class="bot" style="--a:${P.cor}">${P.tabs.map(([id,n,i,curto])=>`<button class="${id===PTAB?'on':''}" style="--a:${P.cor}" data-ptab="${id}"><span class="bd">${ic(i)}</span><span>${curto||n}</span></button>`).join('')}</nav>`}
 
 /* folhas (modais) */
 function sheet(html,wide){fecha();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
@@ -50,6 +50,11 @@ const kpi=(l,v,s,icn,cor)=>`<div class="card kpi" style="${cor?'--k:'+cor:''}"><
 const tagSt=st=>`<span class="tag ${STP[st][1]}">${STP[st][0]}</span>`;
 const opts=(arr,sel,vazioTxt)=>(vazioTxt!=null?`<option value="">${vazioTxt}</option>`:'')+arr.map(([v,n])=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(n)}</option>`).join('');
 const fval=(f,n)=>{const e=f.elements[n];return e?e.value.trim():''};
+/* busca de lista (pedidos, produtos, equipamentos, chamados): filtra sem perder o foco */
+const BUSCAS={};
+function campoBusca(chave,ph){return `<input id="busca_${chave}" class="busca" type="search" placeholder="${ph}" value="${esc(BUSCAS[chave]||'')}" aria-label="${ph}">`}
+function ligaBusca(chave){const b=$('busca_'+chave);if(!b)return;b.oninput=()=>{BUSCAS[chave]=b.value;const p=b.selectionStart;render();const n=$('busca_'+chave);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}}
+const bateBusca=(chave,txt)=>{const q=(BUSCAS[chave]||'').toLowerCase().trim();return !q||String(txt).toLowerCase().includes(q)};
 
 /* foto comprimida e assinatura */
 function lerFoto(file,max=720){return new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.62))};im.onerror=()=>res('');im.src=r.result};r.readAsDataURL(file)})}
@@ -64,7 +69,7 @@ function rotaUrl(cls){const ad=c=>[c.end,c.bairro,c.cidade].filter(Boolean).join
   return 'https://www.google.com/maps/dir/?api=1'+(o?'&origin='+encodeURIComponent(o):'')+'&destination='+encodeURIComponent(d)+(w?'&waypoints='+encodeURIComponent(w):'')+'&travelmode=driving'}
 
 /* ===== tela de entrada (cabe numa tela, sem rolar) ===== */
-const logoBig=()=>`<div class="lg"><span style="color:#2A1C05;display:grid">${ic('trigo',44)}</span></div>`;
+const logoBig=()=>`<img class="lg" src="logo.svg" alt="Fornada — cesto de pães">`;
 function telaGate(){
   if(GATE==='carregando')return `<div class="gate"><div class="gbox">${logoBig()}<p style="margin-top:16px">Abrindo o Fornada…</p></div></div>`;
   if(GATE==='login')return `<div class="gate"><div class="gbox">${logoBig()}<h1>Fornada</h1><p>Gestão da fábrica de pão congelado: do pedido da padaria à entrega no caminhão.</p>

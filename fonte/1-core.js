@@ -54,7 +54,8 @@ const IC={
  olho:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
  nuvem:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
  ass:'<path d="M3 17c3-6 5-6 6-2s3 4 5-1 4-4 7-1"/><path d="M3 21h18"/>',
- cozinha:'<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>'
+ cozinha:'<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>',
+ whats:'<path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12z"/><path d="M9 9.5c.5 2.5 3 5 5.5 5.5l1-1.5 2.5 1c-.3 1.5-1.5 2.5-3 2.3C10.5 16.3 7.7 13.5 7.2 9c-.2-1.5.8-2.7 2.3-3l1 2.5z"/>'
 };
 const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${IC[n]||''}</svg>`;
 
@@ -62,18 +63,18 @@ const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;hei
 const AREAS=[
  {id:'inicio',nome:'Início',desc:'Visão geral da fábrica hoje',cor:'#8A5A12',ct:'#FBF3E4',ic:'trigo',subs:[['painel','Painel do dia']]},
  {id:'comercial',nome:'Comercial',desc:'Clientes, preços, pedidos do portal e do vendedor',cor:'#2445A8',ct:'#E9EEFB',ic:'comercial',subs:[['painel','Painel de vendas'],['pedidos','Pedidos'],['clientes','Clientes e preços'],['produtos','Produtos']]},
- {id:'logistica',nome:'Logística',desc:'Regiões, rotas, entregas, frota, km e combustível',cor:'#C2410C',ct:'#FDEEE6',ic:'logistica',subs:[['rotas','Rotas do dia'],['regioes','Regiões e dias'],['frota','Frota e km'],['combustivel','Combustível e consumo']]},
+ {id:'logistica',nome:'Logística',desc:'Regiões, rotas, entregas, frota, km e combustível',cor:'#B23A0B',ct:'#FDEEE6',ic:'logistica',subs:[['rotas','Rotas do dia'],['regioes','Regiões e dias'],['frota','Frota e km'],['combustivel','Combustível e consumo']]},
  {id:'producao',nome:'Produção',desc:'Programação, câmara fria, lote e validade',cor:'#0B7285',ct:'#E3F4F7',ic:'producao',subs:[['programa','Programação'],['lotes','Lotes e validade'],['camara','Câmara fria']]},
  {id:'comodato',nome:'Comodato e Técnico',desc:'Equipamentos, contratos, mínimo combinado e chamados',cor:'#5F3DC4',ct:'#EFEAFC',ic:'comodato',subs:[['equips','Equipamentos'],['minimo','Mínimo x compra'],['chamados','Chamados']]},
  {id:'treino',nome:'Treinamento',desc:'Receitas, guia de preparo e registro de treinados',cor:'#C2255C',ct:'#FCE8EF',ic:'treino',subs:[['receitas','Receitas'],['preparo','Guia de preparo'],['treinados','Treinados'],['cardapio','Cardápio de fotos']]},
- {id:'financeiro',nome:'Custos e Financeiro',desc:'Custo por kg, insumos, custos, margem e contas a receber',cor:'#2B8A3E',ct:'#E7F5EA',ic:'financeiro',subs:[['receber','Contas a receber'],['margem','Margem e lucro'],['custokg','Custo por kg'],['insumos','Insumos e matéria-prima'],['custos','Custos fixos e variáveis']]},
+ {id:'financeiro',nome:'Custos e Financeiro',desc:'Custo por kg, insumos, custos, margem e contas a receber',cor:'#237032',ct:'#E7F5EA',ic:'financeiro',subs:[['receber','Contas a receber'],['margem','Margem e lucro'],['custokg','Custo por kg'],['insumos','Insumos e matéria-prima'],['custos','Custos fixos e variáveis']]},
  {id:'fiscal',nome:'Fiscal',desc:'Impostos: próxima etapa, tratada à parte',cor:'#495057',ct:'#EEF0F2',ic:'fiscal',subs:[['fiscal','Impostos']]}
 ];
 /* perfis de uso no celular, cada um com sua cor */
 const PERFIS={
- vendedor:{nome:'Vendedor',cor:'#1C7ED6',ct:'#E7F2FC',tabs:[['vpedido','Novo pedido','plus'],['vclientes','Clientes','users'],['vfila','Meus pedidos','lista']]},
- motorista:{nome:'Entregador',cor:'#E8590C',ct:'#FFF0E6',tabs:[['mrota','Rota','rota'],['mviagem','Km e viagem','logistica'],['mabast','Abastecer','bomba']]},
- cliente:{nome:'Portal do cliente',cor:'#9C36B5',ct:'#F6E9FA',tabs:[['cpedir','Fazer pedido','comercial'],['cpedidos','Meus pedidos','lista'],['cpreparo','Preparo','relogio'],['cequip','Equipamentos','comodato']]}
+ vendedor:{nome:'Vendedor',cor:'#1864AB',ct:'#E7F2FC',tabs:[['vpedido','Novo pedido','plus','Pedido'],['vclientes','Clientes','users','Clientes'],['vfila','Meus pedidos','lista','Pedidos']]},
+ motorista:{nome:'Entregador',cor:'#C2410C',ct:'#FFF0E6',tabs:[['mrota','Rota','rota','Rota'],['mviagem','Km e viagem','logistica','Viagem'],['mabast','Abastecer','bomba','Abastecer']]},
+ cliente:{nome:'Portal do cliente',cor:'#9C36B5',ct:'#F6E9FA',tabs:[['cpedir','Fazer pedido','comercial','Pedir'],['cpedidos','Meus pedidos','lista','Pedidos'],['cpreparo','Preparo','relogio','Preparo'],['cequip','Equipamentos','comodato','Equip.']]}
 };
 const PAPEIS={dono:'Dono',gerente:'Gerente',comercial:'Comercial',vendedor:'Vendedor',logistica:'Logística',motorista:'Entregador',producao:'Produção',tecnico:'Técnico e treinamento',financeiro:'Financeiro',cliente:'Cliente (portal)',pendente:'Aguardando'};
 const AREAS_PAPEL={dono:null,gerente:null,local:null,comercial:['inicio','comercial','treino'],logistica:['inicio','logistica','comercial'],producao:['inicio','producao','financeiro'],tecnico:['inicio','comodato','treino'],financeiro:['inicio','financeiro','comercial','fiscal']};
