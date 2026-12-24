@@ -20,7 +20,8 @@ const mesDe=s=>String(s||'').slice(0,7);
 const sum=(a,f)=>a.reduce((t,x)=>t+num(f(x)),0);
 const by=(a,f)=>a.slice().sort((x,y)=>{const p=f(x),q=f(y);return p<q?-1:p>q?1:0});
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
-const mob=matchMedia('(max-width:900px)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+/* celular ou tablet de verdade (pelo aparelho, nunca pela largura da janela): notebook e desktop nunca veem o botão de instalar */
+const mob=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))||matchMedia('(pointer:coarse) and (hover:none)').matches;
 const isInst=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const KEY='fornada_local';
 
