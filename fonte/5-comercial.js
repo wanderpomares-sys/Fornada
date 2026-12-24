@@ -92,7 +92,7 @@ function formPedido(o={}){const ped=o.ped;const fixo=o.cli||null;let cli=ped?ped
    s.querySelectorAll('[data-q]').forEach(i=>i.oninput=()=>{qt[i.dataset.q]=Math.max(0,parseInt(i.value)||0);atual()});
    s.querySelectorAll('[data-m],[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.m||b.dataset.p;qt[id]=Math.max(0,num(qt[id])+(b.dataset.p?1:-1));s.querySelector(`[data-q="${id}"]`).value=qt[id]||'';atual()});
    s.querySelector('#psalva').onclick=()=>{const itens=prods.filter(p=>num(qt[p.id])>0).map(p=>[p.id,num(qt[p.id]),precoCli(c,p)]);if(!itens.length)return toast('Escolha ao menos um produto');
-    const t2=sum(itens,i=>i[1]*i[2]);if(portal&&minimo&&t2<minimo)return toast('O pedido mínimo é '+R$(minimo));
+    const t2=sum(itens,i=>i[1]*i[2]);if(portal&&minimo&&t2<minimo)return toast('O pedido mínimo é '+R$real(minimo));
     const obs=s.querySelector('#pobs').value.trim();
     if(ped){ped.itens=itens;ped.obs=obs}else{const n=Math.max(0,...S.pedidos.map(x=>num(x.n)))+1;S.pedidos.push({id:uid(),n,cli,data,itens,obs,st:portal?'novo':(o.origem==='vendedor'?'novo':'aceito'),origem:o.origem||'escritorio',por:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||PAPEIS[papelAt()]||'',criado:new Date().toISOString()})}
     save();fecha();render();toast(ped?'Pedido atualizado':portal?'Pedido enviado. A fábrica já recebeu.':(navigator.onLine||MODO==='local'?'Pedido salvo':'Pedido guardado: vai quando o sinal voltar'))}};

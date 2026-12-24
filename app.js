@@ -5,7 +5,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:0};
-const R$=v=>(num(v)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+/* valores em dinheiro: começam escondidos e o olho no topo mostra ou esconde (vale para a sessão) */
+let OCULTO=true,RCONT=0;
+const R$real=v=>(num(v)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const R$=v=>{RCONT++;return OCULTO?'R$ *****':R$real(v)};
 const N=(v,d=0)=>(num(v)).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hoje=()=>iso(new Date());
@@ -51,7 +54,7 @@ const IC={
  rota:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
  neve:'<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
  sair:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',baixar:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',repetir:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
- olho:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+ olhox:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-3.2 4.1M6.6 6.6C3.2 8.7 1 12 1 12s4 7 11 7a10.6 10.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',olho:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
  nuvem:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
  ass:'<path d="M3 17c3-6 5-6 6-2s3 4 5-1 4-4 7-1"/><path d="M3 21h18"/>',
  cozinha:'<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>',
@@ -328,9 +331,9 @@ function go(a,s){AREA=a;const ar=AREAS.find(x=>x.id===a);SUB=s||ar.subs[0][0];fe
 function render(){const app=$('app');
   if(GATE){document.documentElement.style.setProperty('--c','#B07D1E');app.innerHTML=telaGate();ligaGate();return}
   setCor();const pf=perfilAt();
-  app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();
+  app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();RCONT=0;
   try{(pf?VIEWS[PTAB]:VIEWS[AREA+'_'+SUB]||VIEWS.vazio)()}catch(e){console.error(e);$('main').innerHTML=`<div class="alert bad">Algo deu errado nesta tela: ${esc(e.message)}</div>`}
-  marcaSync();resolveFotos();const sb=document.querySelector('.subs .sub.on');if(sb&&sb.parentElement)sb.parentElement.scrollLeft=Math.max(0,sb.offsetLeft-16)}
+  marcaSync();resolveFotos();const ol=$('olho');if(ol)ol.style.display=RCONT?'':'none';const sb=document.querySelector('.subs .sub.on');if(sb&&sb.parentElement)sb.parentElement.scrollLeft=Math.max(0,sb.offsetLeft-16)}
 function syncChip(){const [c,t]=syncInfo();return `<button class="chip-sync" data-a="syncInfo" title="${esc(t)}"><i id="syncDot" style="background:${c}"></i><span id="syncTxt" class="hide-m">${esc(t)}</span></button>`}
 function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;border:0;font-size:13px;font-weight:600">
   ${[['','Escritório'],['vendedor','Vendedor'],['motorista','Entregador'],['cliente','Portal do cliente']].map(([v,n])=>`<option value="${v}" style="color:#000" ${(VER||'')===v?'selected':''}>Ver como: ${n}</option>`).join('')}</select>`}
@@ -344,7 +347,7 @@ function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
    <button class="nav" style="--a:#8D95AB" data-a="sair"><span class="dot">${ic('sair',17)}</span>${MODO==='local'?'Sair do teste':'Sair'}</button>
    <div class="foot">${MODO==='local'?'Modo teste com dados de exemplo inventados.':esc(USER&&USER.email||'')+' · '+PAPEIS[PAPEL]}</div></aside>
   <div class="main"><header class="hero"><div class="row1"><div class="ico">${ic(a.ic)}</div><div><h1>${a.nome}</h1><p>${a.desc}</p></div>
-   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
+   <div class="acts"><button class="chip-sync" id="olho" data-a="olho" style="display:none" aria-label="${OCULTO?'Mostrar valores':'Esconder valores'}" title="${OCULTO?'Mostrar valores':'Esconder valores'}">${ic(OCULTO?'olhox':'olho',16)}<span class="hide-m">${OCULTO?'Mostrar valores':'Esconder valores'}</span></button>${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
    ${a.subs.length>1?`<nav class="subs">${a.subs.map(([id,n])=>`<button class="sub ${id===SUB?'on':''}" data-sub="${id}">${n}</button>`).join('')}</nav>`:'<div style="height:16px"></div>'}</header>
    <main class="content" id="main"></main></div></div>
   <nav class="bot">${prim.map(x=>`<button class="${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="bd">${ic(x.ic)}</span><span>${{inicio:'Início',comercial:'Comercial',logistica:'Logística',producao:'Produção'}[x.id]||x.nome.split(' ')[0]}</span></button>`).join('')}
@@ -353,7 +356,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
   const nome=pf==='cliente'?cliOf(cliAtual()).nome:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||P.nome;
   return `<div class="shell" style="grid-template-columns:1fr"><div class="main">
   <header class="hero" style="padding-bottom:16px"><div class="row1"><div class="ico">${ic(tab[2])}</div><div><h1>${tab[1]}</h1><p style="display:block">${esc(P.nome)} · ${esc(nome)}</p></div>
-   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
+   <div class="acts"><button class="chip-sync" id="olho" data-a="olho" style="display:none" aria-label="${OCULTO?'Mostrar valores':'Esconder valores'}" title="${OCULTO?'Mostrar valores':'Esconder valores'}">${ic(OCULTO?'olhox':'olho',16)}<span class="hide-m">${OCULTO?'Mostrar valores':'Esconder valores'}</span></button>${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
    <nav class="subs hide-m" style="padding-top:14px">${P.tabs.map(([id,n])=>`<button class="sub ${id===PTAB?'on':''}" style="border-radius:12px" data-ptab="${id}">${n}</button>`).join('')}</nav></header>
   <main class="content" id="main" style="max-width:860px;margin:0 auto"></main></div></div>
   <nav class="bot" style="--a:${P.cor}">${P.tabs.map(([id,n,i,curto])=>`<button class="${id===PTAB?'on':''}" style="--a:${P.cor}" data-ptab="${id}"><span class="bd">${ic(i)}</span><span>${curto||n}</span></button>`).join('')}</nav>`}
@@ -522,7 +525,7 @@ function formPedido(o={}){const ped=o.ped;const fixo=o.cli||null;let cli=ped?ped
    s.querySelectorAll('[data-q]').forEach(i=>i.oninput=()=>{qt[i.dataset.q]=Math.max(0,parseInt(i.value)||0);atual()});
    s.querySelectorAll('[data-m],[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.m||b.dataset.p;qt[id]=Math.max(0,num(qt[id])+(b.dataset.p?1:-1));s.querySelector(`[data-q="${id}"]`).value=qt[id]||'';atual()});
    s.querySelector('#psalva').onclick=()=>{const itens=prods.filter(p=>num(qt[p.id])>0).map(p=>[p.id,num(qt[p.id]),precoCli(c,p)]);if(!itens.length)return toast('Escolha ao menos um produto');
-    const t2=sum(itens,i=>i[1]*i[2]);if(portal&&minimo&&t2<minimo)return toast('O pedido mínimo é '+R$(minimo));
+    const t2=sum(itens,i=>i[1]*i[2]);if(portal&&minimo&&t2<minimo)return toast('O pedido mínimo é '+R$real(minimo));
     const obs=s.querySelector('#pobs').value.trim();
     if(ped){ped.itens=itens;ped.obs=obs}else{const n=Math.max(0,...S.pedidos.map(x=>num(x.n)))+1;S.pedidos.push({id:uid(),n,cli,data,itens,obs,st:portal?'novo':(o.origem==='vendedor'?'novo':'aceito'),origem:o.origem||'escritorio',por:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||PAPEIS[papelAt()]||'',criado:new Date().toISOString()})}
     save();fecha();render();toast(ped?'Pedido atualizado':portal?'Pedido enviado. A fábrica já recebeu.':(navigator.onLine||MODO==='local'?'Pedido salvo':'Pedido guardado: vai quando o sinal voltar'))}};
@@ -1092,3 +1095,5 @@ VIEWS.cequip=()=>{const cid=cliAtual();const eqs=S.equips.filter(e=>e.cli===cid)
 /* ===== início ===== */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();iniciarNuvem();
+
+ACOES.olho=()=>{OCULTO=!OCULTO;render();toast(OCULTO?'Valores escondidos':'Valores à mostra')};

@@ -5,7 +5,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:0};
-const R$=v=>(num(v)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+/* valores em dinheiro: começam escondidos e o olho no topo mostra ou esconde (vale para a sessão) */
+let OCULTO=true,RCONT=0;
+const R$real=v=>(num(v)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const R$=v=>{RCONT++;return OCULTO?'R$ *****':R$real(v)};
 const N=(v,d=0)=>(num(v)).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hoje=()=>iso(new Date());
@@ -51,7 +54,7 @@ const IC={
  rota:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
  neve:'<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
  sair:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',baixar:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',repetir:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
- olho:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+ olhox:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-3.2 4.1M6.6 6.6C3.2 8.7 1 12 1 12s4 7 11 7a10.6 10.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',olho:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
  nuvem:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
  ass:'<path d="M3 17c3-6 5-6 6-2s3 4 5-1 4-4 7-1"/><path d="M3 21h18"/>',
  cozinha:'<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>',

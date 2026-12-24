@@ -178,3 +178,5 @@ VIEWS.cequip=()=>{const cid=cliAtual();const eqs=S.equips.filter(e=>e.cli===cid)
 /* ===== início ===== */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();iniciarNuvem();
+
+ACOES.olho=()=>{OCULTO=!OCULTO;render();toast(OCULTO?'Valores escondidos':'Valores à mostra')};

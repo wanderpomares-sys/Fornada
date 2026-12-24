@@ -10,9 +10,9 @@ function go(a,s){AREA=a;const ar=AREAS.find(x=>x.id===a);SUB=s||ar.subs[0][0];fe
 function render(){const app=$('app');
   if(GATE){document.documentElement.style.setProperty('--c','#B07D1E');app.innerHTML=telaGate();ligaGate();return}
   setCor();const pf=perfilAt();
-  app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();
+  app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();RCONT=0;
   try{(pf?VIEWS[PTAB]:VIEWS[AREA+'_'+SUB]||VIEWS.vazio)()}catch(e){console.error(e);$('main').innerHTML=`<div class="alert bad">Algo deu errado nesta tela: ${esc(e.message)}</div>`}
-  marcaSync();resolveFotos();const sb=document.querySelector('.subs .sub.on');if(sb&&sb.parentElement)sb.parentElement.scrollLeft=Math.max(0,sb.offsetLeft-16)}
+  marcaSync();resolveFotos();const ol=$('olho');if(ol)ol.style.display=RCONT?'':'none';const sb=document.querySelector('.subs .sub.on');if(sb&&sb.parentElement)sb.parentElement.scrollLeft=Math.max(0,sb.offsetLeft-16)}
 function syncChip(){const [c,t]=syncInfo();return `<button class="chip-sync" data-a="syncInfo" title="${esc(t)}"><i id="syncDot" style="background:${c}"></i><span id="syncTxt" class="hide-m">${esc(t)}</span></button>`}
 function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;border:0;font-size:13px;font-weight:600">
   ${[['','Escritório'],['vendedor','Vendedor'],['motorista','Entregador'],['cliente','Portal do cliente']].map(([v,n])=>`<option value="${v}" style="color:#000" ${(VER||'')===v?'selected':''}>Ver como: ${n}</option>`).join('')}</select>`}
@@ -26,7 +26,7 @@ function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
    <button class="nav" style="--a:#8D95AB" data-a="sair"><span class="dot">${ic('sair',17)}</span>${MODO==='local'?'Sair do teste':'Sair'}</button>
    <div class="foot">${MODO==='local'?'Modo teste com dados de exemplo inventados.':esc(USER&&USER.email||'')+' · '+PAPEIS[PAPEL]}</div></aside>
   <div class="main"><header class="hero"><div class="row1"><div class="ico">${ic(a.ic)}</div><div><h1>${a.nome}</h1><p>${a.desc}</p></div>
-   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
+   <div class="acts"><button class="chip-sync" id="olho" data-a="olho" style="display:none" aria-label="${OCULTO?'Mostrar valores':'Esconder valores'}" title="${OCULTO?'Mostrar valores':'Esconder valores'}">${ic(OCULTO?'olhox':'olho',16)}<span class="hide-m">${OCULTO?'Mostrar valores':'Esconder valores'}</span></button>${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
    ${a.subs.length>1?`<nav class="subs">${a.subs.map(([id,n])=>`<button class="sub ${id===SUB?'on':''}" data-sub="${id}">${n}</button>`).join('')}</nav>`:'<div style="height:16px"></div>'}</header>
    <main class="content" id="main"></main></div></div>
   <nav class="bot">${prim.map(x=>`<button class="${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="bd">${ic(x.ic)}</span><span>${{inicio:'Início',comercial:'Comercial',logistica:'Logística',producao:'Produção'}[x.id]||x.nome.split(' ')[0]}</span></button>`).join('')}
@@ -35,7 +35,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
   const nome=pf==='cliente'?cliOf(cliAtual()).nome:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||P.nome;
   return `<div class="shell" style="grid-template-columns:1fr"><div class="main">
   <header class="hero" style="padding-bottom:16px"><div class="row1"><div class="ico">${ic(tab[2])}</div><div><h1>${tab[1]}</h1><p style="display:block">${esc(P.nome)} · ${esc(nome)}</p></div>
-   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
+   <div class="acts"><button class="chip-sync" id="olho" data-a="olho" style="display:none" aria-label="${OCULTO?'Mostrar valores':'Esconder valores'}" title="${OCULTO?'Mostrar valores':'Esconder valores'}">${ic(OCULTO?'olhox':'olho',16)}<span class="hide-m">${OCULTO?'Mostrar valores':'Esconder valores'}</span></button>${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
    <nav class="subs hide-m" style="padding-top:14px">${P.tabs.map(([id,n])=>`<button class="sub ${id===PTAB?'on':''}" style="border-radius:12px" data-ptab="${id}">${n}</button>`).join('')}</nav></header>
   <main class="content" id="main" style="max-width:860px;margin:0 auto"></main></div></div>
   <nav class="bot" style="--a:${P.cor}">${P.tabs.map(([id,n,i,curto])=>`<button class="${id===PTAB?'on':''}" style="--a:${P.cor}" data-ptab="${id}"><span class="bd">${ic(i)}</span><span>${curto||n}</span></button>`).join('')}</nav>`}
