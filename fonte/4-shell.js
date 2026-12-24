@@ -26,7 +26,7 @@ function cascaEscritorio(){const vis=areasVis(),a=AREAS.find(x=>x.id===AREA);
    <button class="nav" style="--a:#8D95AB" data-a="sair"><span class="dot">${ic('sair',17)}</span>${MODO==='local'?'Sair do teste':'Sair'}</button>
    <div class="foot">${MODO==='local'?'Modo teste com dados de exemplo inventados.':esc(USER&&USER.email||'')+' · '+PAPEIS[PAPEL]}</div></aside>
   <div class="main"><header class="hero"><div class="row1"><div class="ico">${ic(a.ic)}</div><div><h1>${a.nome}</h1><p>${a.desc}</p></div>
-   <div class="acts">${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
+   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync only-m" data-a="config" aria-label="Empresa e equipe">${ic('cfg',16)}</button></div></div>
    ${a.subs.length>1?`<nav class="subs">${a.subs.map(([id,n])=>`<button class="sub ${id===SUB?'on':''}" data-sub="${id}">${n}</button>`).join('')}</nav>`:'<div style="height:16px"></div>'}</header>
    <main class="content" id="main"></main></div></div>
   <nav class="bot">${prim.map(x=>`<button class="${x.id===AREA?'on':''}" style="--a:${x.cor}" data-go="${x.id}"><span class="bd">${ic(x.ic)}</span>${x.nome.split(' ')[0]}</button>`).join('')}
@@ -35,7 +35,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
   const nome=pf==='cliente'?cliOf(cliAtual()).nome:(USER&&USER.user_metadata&&USER.user_metadata.full_name)||P.nome;
   return `<div class="shell" style="grid-template-columns:1fr"><div class="main">
   <header class="hero" style="padding-bottom:16px"><div class="row1"><div class="ico">${ic(tab[2])}</div><div><h1>${tab[1]}</h1><p style="display:block">${esc(P.nome)} · ${esc(nome)}</p></div>
-   <div class="acts">${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
+   <div class="acts">${mostraInst()?`<button class="chip-sync instbtn" data-a="instalar" aria-label="Instalar o app" style="background:#F2C46B;color:#2A1C05;font-weight:700">${ic('baixar',16)}<span>Instalar</span></button>`:''}${verComo()}${syncChip()}<button class="chip-sync" data-a="menuPerfil" aria-label="Menu">${ic('mais',16)}</button></div></div>
    <nav class="subs hide-m" style="padding-top:14px">${P.tabs.map(([id,n])=>`<button class="sub ${id===PTAB?'on':''}" style="border-radius:12px" data-ptab="${id}">${n}</button>`).join('')}</nav></header>
   <main class="content" id="main" style="max-width:860px;margin:0 auto"></main></div></div>
   <nav class="bot" style="--a:${P.cor}">${P.tabs.map(([id,n,i])=>`<button class="${id===PTAB?'on':''}" style="--a:${P.cor}" data-ptab="${id}"><span class="bd">${ic(i)}</span>${n.split(' ')[0]==='Meus'?n.split(' ')[1].replace(/^./,c=>c.toUpperCase()):n.split(' ')[0]}</button>`).join('')}</nav>`}
