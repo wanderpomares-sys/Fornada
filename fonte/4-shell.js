@@ -12,7 +12,7 @@ function render(){const app=$('app');
   setCor();const pf=perfilAt();
   app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();
   try{(pf?VIEWS[PTAB]:VIEWS[AREA+'_'+SUB]||VIEWS.vazio)()}catch(e){console.error(e);$('main').innerHTML=`<div class="alert bad">Algo deu errado nesta tela: ${esc(e.message)}</div>`}
-  marcaSync()}
+  marcaSync();resolveFotos()}
 function syncChip(){const [c,t]=syncInfo();return `<button class="chip-sync" data-a="syncInfo" title="${esc(t)}"><i id="syncDot" style="background:${c}"></i><span id="syncTxt" class="hide-m">${esc(t)}</span></button>`}
 function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;border:0;font-size:13px;font-weight:600">
   ${[['','Escritório'],['vendedor','Vendedor'],['motorista','Entregador'],['cliente','Portal do cliente']].map(([v,n])=>`<option value="${v}" style="color:#000" ${(VER||'')===v?'selected':''}>Ver como: ${n}</option>`).join('')}</select>`}
@@ -42,7 +42,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
 
 /* folhas (modais) */
 function sheet(html,wide){fecha();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))fecha()});const f=o.querySelector('input,select,textarea');if(f&&!mob)setTimeout(()=>f.focus(),50);return o.firstChild}
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))fecha()});setTimeout(()=>resolveFotos(o),0);const f=o.querySelector('input,select,textarea');if(f&&!mob)setTimeout(()=>f.focus(),50);return o.firstChild}
 function fecha(){document.querySelectorAll('.ov').forEach(o=>o.remove())}
 function confirma(msg,ok,txt='Confirmar',perigo){const s=sheet(`<h3>${msg}</h3><div class="btns"><button class="btn ${perigo?'danger':''}" id="okc" style="flex:1">${txt}</button><button class="btn ghost" data-x>Cancelar</button></div>`);s.querySelector('#okc').onclick=()=>{fecha();ok()}}
 const empty=(icn,t,btn)=>`<div class="empty">${ic(icn)}<div>${t}</div>${btn||''}</div>`;
@@ -53,7 +53,7 @@ const fval=(f,n)=>{const e=f.elements[n];return e?e.value.trim():''};
 
 /* foto comprimida e assinatura */
 function lerFoto(file,max=720){return new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.62))};im.onerror=()=>res('');im.src=r.result};r.readAsDataURL(file)})}
-function campoFoto(id,val,rot='Foto'){return `<label>${rot}</label><input type="file" accept="image/*" capture="environment" id="${id}"><img id="${id}_v" class="ph" style="margin-top:8px;${val?'':'display:none'}" src="${val||''}" alt="${esc(rot)}">`}
+function campoFoto(id,val,rot='Foto'){return `<label>${rot}</label><input type="file" accept="image/*" capture="environment" id="${id}"><img id="${id}_v" class="ph" style="margin-top:8px;${val?'':'display:none'}" ${imgSrc(val)} alt="${esc(rot)}">`}
 function ligaFoto(id,cb){const i=$(id);if(!i)return;i.onchange=async()=>{const d=await lerFoto(i.files[0]);const v=$(id+'_v');if(d){v.src=d;v.style.display='block'}cb(d)}}
 function assinatura(cv){const ctx=cv.getContext('2d');const r=()=>{const b=cv.getBoundingClientRect();cv.width=b.width*2;cv.height=b.height*2;ctx.scale(2,2);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.strokeStyle='#141A2E'};r();let on=false,vazio=true;
   const p=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};

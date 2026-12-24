@@ -40,8 +40,8 @@ function margemCli(cliId,m){m=m||mesDe(hoje());const c=cliOf(cliId);const peds=S
   return {receita,custo,varv,frete,lucro,entregas,mg:receita>0?lucro/receita:0,peds:peds.length}}
 
 /* ===== dados de exemplo (claramente marcados) ===== */
-function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi das Cruzes, SP';s.cfg.feriados='25/12, 01/01';s.cfg.kgMes=40000;
- const P=(nome,cat,peso,un,preco,val,prep)=>({id:uid(),nome,cat,peso,un,preco,val,ativo:true,preparo:prep});
+function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi das Cruzes, SP';s.cfg.feriados='25/12, 01/01';s.cfg.kgMes=40000;s.cfg.rotulo='Fábrica Exemplo\nRazão social exemplo · CNPJ 00.000.000/0000-00\nEndereço exemplo · Mogi das Cruzes, SP';
+ const P=(nome,cat,peso,un,preco,val,prep)=>({id:uid(),nome,cat,peso,un,preco,val,ativo:true,preparo:prep,ingr:'Exemplo: farinha de trigo, água, sal, fermento (troque pelo texto do rótulo da fábrica)',alerg:'Exemplo: contém glúten'});
  const prepF=h=>[{nome:'Climatizadora: fermentação '+h,min:0,temp:'',obs:'Programe a climatizadora na fermentação '+h+' indicada na embalagem (exemplo: ajuste com os tempos da sua fábrica)'},{nome:'Descanso fora do frio',min:20,temp:'ambiente',obs:'Deixe a assadeira em temperatura ambiente'},{nome:'Forno turbo com vapor',min:16,temp:'180 °C',obs:'Vapor nos 2 primeiros minutos (exemplo)'}];
  s.produtos=[P('Pão francês 4h','Pão francês',2,40,38,60,prepF('4h')),P('Pão francês 6h','Pão francês',2,40,38,60,prepF('6h')),P('Pão francês 12h','Pão francês',2,40,39,60,prepF('12h')),P('Pão francês 18h','Pão francês',2,40,39,60,prepF('18h')),
   P('Pão integral','Integral',2,40,44,60,prepF('6h')),P('Pão doce','Pão doce',1.5,30,36,45,prepF('6h')),P('Baguete','Baguete',2,10,40,60,prepF('6h')),P('Massa de esfiha','Massa',1,25,30,45,[{nome:'Descongelar na geladeira',min:120,temp:'4 °C',obs:'Exemplo'},{nome:'Abrir, rechear e assar',min:12,temp:'220 °C',obs:'Exemplo'}]),P('Massa de sonho','Massa',1,25,32,45,[{nome:'Descongelar',min:60,temp:'ambiente',obs:'Exemplo'},{nome:'Fritar',min:6,temp:'170 °C',obs:'Exemplo'}])];

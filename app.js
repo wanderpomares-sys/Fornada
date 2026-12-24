@@ -139,8 +139,8 @@ function margemCli(cliId,m){m=m||mesDe(hoje());const c=cliOf(cliId);const peds=S
   return {receita,custo,varv,frete,lucro,entregas,mg:receita>0?lucro/receita:0,peds:peds.length}}
 
 /* ===== dados de exemplo (claramente marcados) ===== */
-function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi das Cruzes, SP';s.cfg.feriados='25/12, 01/01';s.cfg.kgMes=40000;
- const P=(nome,cat,peso,un,preco,val,prep)=>({id:uid(),nome,cat,peso,un,preco,val,ativo:true,preparo:prep});
+function demo(){const s=vazio();s.empresa='Fábrica Exemplo';s.cfg.fabrica='Mogi das Cruzes, SP';s.cfg.feriados='25/12, 01/01';s.cfg.kgMes=40000;s.cfg.rotulo='Fábrica Exemplo\nRazão social exemplo · CNPJ 00.000.000/0000-00\nEndereço exemplo · Mogi das Cruzes, SP';
+ const P=(nome,cat,peso,un,preco,val,prep)=>({id:uid(),nome,cat,peso,un,preco,val,ativo:true,preparo:prep,ingr:'Exemplo: farinha de trigo, água, sal, fermento (troque pelo texto do rótulo da fábrica)',alerg:'Exemplo: contém glúten'});
  const prepF=h=>[{nome:'Climatizadora: fermentação '+h,min:0,temp:'',obs:'Programe a climatizadora na fermentação '+h+' indicada na embalagem (exemplo: ajuste com os tempos da sua fábrica)'},{nome:'Descanso fora do frio',min:20,temp:'ambiente',obs:'Deixe a assadeira em temperatura ambiente'},{nome:'Forno turbo com vapor',min:16,temp:'180 °C',obs:'Vapor nos 2 primeiros minutos (exemplo)'}];
  s.produtos=[P('Pão francês 4h','Pão francês',2,40,38,60,prepF('4h')),P('Pão francês 6h','Pão francês',2,40,38,60,prepF('6h')),P('Pão francês 12h','Pão francês',2,40,39,60,prepF('12h')),P('Pão francês 18h','Pão francês',2,40,39,60,prepF('18h')),
   P('Pão integral','Integral',2,40,44,60,prepF('6h')),P('Pão doce','Pão doce',1.5,30,36,45,prepF('6h')),P('Baguete','Baguete',2,10,40,60,prepF('6h')),P('Massa de esfiha','Massa',1,25,30,45,[{nome:'Descongelar na geladeira',min:120,temp:'4 °C',obs:'Exemplo'},{nome:'Abrir, rechear e assar',min:12,temp:'220 °C',obs:'Exemplo'}]),P('Massa de sonho','Massa',1,25,32,45,[{nome:'Descongelar',min:60,temp:'ambiente',obs:'Exemplo'},{nome:'Fritar',min:6,temp:'170 °C',obs:'Exemplo'}])];
@@ -199,7 +199,7 @@ function salvarLocal(){try{if(MODO==='nuvem')localStorage.setItem(cacheKey(),JSO
 function save(){salvarLocal();agendarPush();marcaSync()}
 let pushT=null;
 function agendarPush(){if(MODO!=='nuvem'||!EMP)return;PEND=true;clearTimeout(pushT);pushT=setTimeout(push,300)}
-async function push(){if(MODO!=='nuvem'||!EMP||!SB)return;const now=snap(),rows=[],ts=new Date().toISOString();
+async function push(){if(MODO!=='nuvem'||!EMP||!SB)return;try{await subirFotos()}catch(e){}const now=snap(),rows=[],ts=new Date().toISOString();
   for(const[k,v] of Object.entries(now))if(LAST[k]!==v){const[t,id]=k.split(/\|(.+)/);if(t==='cfg'?gestor():pode(t)){const d=JSON.parse(v);rows.push({empresa_id:EMP.id,tipo:t,id,cliente_id:t==='cfg'?null:rowCli(t,d),dados:d,apagado:false,atualizado:ts})}}
   for(const k of Object.keys(LAST))if(!(k in now)){const[t,id]=k.split(/\|(.+)/);if(pode(t)&&PAPEL!=='cliente')rows.push({empresa_id:EMP.id,tipo:t,id,cliente_id:null,dados:{},apagado:true,atualizado:ts})}
   if(!rows.length){PEND=false;marcaSync();return}
@@ -262,11 +262,12 @@ async function posLogin(){MODO='nuvem';try{localStorage.removeItem('fornada_modo
   if(a)return carregarEmpresa(a);GATE=MINHAS.length&&!ok.length?'pendente':'empresas';render()}
 function entrarLocal(){MODO='local';PAPEL='dono';try{localStorage.setItem('fornada_modo','local')}catch(e){}
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=s?Object.assign(vazio(),s):demo();if(!s)salvarLocal();
-  try{VER=localStorage.getItem('fornada_ver')||null}catch(e){}ajustaNav();GATE='';render()}
+  try{VER=localStorage.getItem('fornada_ver')||null}catch(e){}ajustaNav();GATE='';render();abrirQR()}
 async function sair(){try{localStorage.removeItem('fornada_modo');localStorage.removeItem('fornada_ultima');localStorage.removeItem('fornada_ver')}catch(e){}VER=null;if(CANAL&&SB)SB.removeChannel(CANAL);CANAL=null;EMP=null;PAPEL=null;fecha();if(USER&&SB){try{await SB.auth.signOut()}catch(e){}}USER=null;MODO=null;GATE='login';render()}
 async function entrarGoogle(){if(!SB)return toast('Sem conexão com o servidor de login');const {error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});if(error)toast('Erro no login: '+error.message)}
 /* QR do equipamento: ?eq=EMPRESA:EQUIPAMENTO abre o chamado (cliente) ou a ficha (equipe) */
-function abrirQR(){const q=new URLSearchParams(location.search).get('eq');if(!q)return;const [e,id]=q.split(':');if(MODO==='nuvem'&&EMP&&e!==EMP.id)return;
+function abrirQR(){const qs=new URLSearchParams(location.search);const pr=qs.get('prep');if(pr){const [e,pid]=pr.split(':');if(MODO==='nuvem'&&EMP&&e!==EMP.id)return;history.replaceState(null,'',location.pathname);if(!S.produtos.some(x=>x.id===pid))return toast('Produto não encontrado nesta empresa');if(perfilAt()==='cliente'){PTAB='cpreparo'}else if(areasVis().some(a=>a.id==='treino')){AREA='treino';SUB='preparo'}render();return guiaPreparo(pid)}
+ const q=qs.get('eq');if(!q)return;const [e,id]=q.split(':');if(MODO==='nuvem'&&EMP&&e!==EMP.id)return;
   history.replaceState(null,'',location.pathname);const eq=S.equips.find(x=>x.id===id);if(!eq)return toast('Equipamento não encontrado nesta empresa');
   if(papelAt()==='cliente')return abrirChamado(eq.id);return fichaEquip(eq.id)}
 
@@ -279,6 +280,23 @@ addEventListener('appinstalled',()=>{DIP=null;try{localStorage.setItem('fornada_
 const mostraInst=()=>{let i=null;try{i=localStorage.getItem('fornada_instalado')}catch(e){}return mob&&!isInst()&&i!=='1'};
 function instalar(){if(DIP){DIP.prompt();DIP.userChoice.then(r=>{if(r.outcome==='accepted'){try{localStorage.setItem('fornada_instalado','1')}catch(e){}document.querySelectorAll('.instbtn').forEach(b=>b.style.display='none')}}).finally(()=>DIP=null);return}
   sheet(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?`<h3>Instalar no iPhone ou iPad</h3><p>1. Abra este endereço no Safari.<br>2. Toque em Compartilhar, o quadrado com a seta para cima.<br>3. Escolha <b>Adicionar à Tela de Início</b> e toque em Adicionar.</p><button class="btn full" data-x>Entendi</button>`:`<h3>Instalar no Android</h3><p>No Chrome, toque nos três pontinhos do canto e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p><button class="btn full" data-x>Entendi</button>`)}
+
+/* ===== fotos e assinaturas no Storage do Supabase (bucket privado pao-fotos) =====
+   No aparelho a foto nasce como data:image; ao enviar, vai para o Storage e o registro guarda só "sb:caminho".
+   Sem internet ou se o envio falhar, a foto continua guardada no registro e sobe na próxima tentativa. */
+const BUCKET='pao-fotos',GIF0='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',FURL={};let SUBINDO=false;
+function imgSrc(v){if(!v)return '';v=String(v);if(v.startsWith('sb:')){const p=v.slice(3),c=FURL[p];return `src="${c&&c.exp>Date.now()?esc(c.url):GIF0}" data-sb="${esc(p)}"`}return `src="${esc(v)}"`}
+async function resolveFotos(raiz){if(!SB||MODO!=='nuvem')return;const els=[...(raiz||document).querySelectorAll('[data-sb]')];if(!els.length)return;
+  const falta=[...new Set(els.map(e=>e.dataset.sb).filter(p=>!(FURL[p]&&FURL[p].exp>Date.now())))];
+  if(falta.length){try{const {data}=await SB.storage.from(BUCKET).createSignedUrls(falta,3600);(data||[]).forEach(d=>{if(d&&d.signedUrl&&d.path)FURL[d.path]={url:d.signedUrl,exp:Date.now()+3300e3}})}catch(e){}}
+  els.forEach(e=>{const c=FURL[e.dataset.sb];if(!c)return;if(e.tagName==='A')e.href=c.url;else if(e.src!==c.url)e.src=c.url})}
+function temFoto(o){if(typeof o==='string')return o.startsWith('data:image/');if(o&&typeof o==='object')return Object.values(o).some(temFoto);return false}
+async function subirUma(d,pasta){const blob=await (await fetch(d)).blob();const ext=blob.type==='image/png'?'png':'jpg';const p=EMP.id+'/'+(pasta||'geral')+'/'+uid()+'.'+ext;
+  const {error}=await SB.storage.from(BUCKET).upload(p,blob,{contentType:blob.type,upsert:false});if(error)throw error;FURL[p]={url:d,exp:Date.now()+3300e3};return 'sb:'+p}
+async function trocaFotos(o,pasta){for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'&&v.startsWith('data:image/'))o[k]=await subirUma(v,pasta);else if(v&&typeof v==='object')await trocaFotos(v,pasta)}}
+async function subirFotos(){if(MODO!=='nuvem'||!EMP||!SB||SUBINDO||!navigator.onLine)return;SUBINDO=true;let n=0;
+  try{for(const[t,c] of Object.entries(COLS)){if(!pode(t))continue;for(const el of (S[c]||[])){if(!el||!temFoto(el))continue;try{await trocaFotos(el,rowCli(t,el));n++}catch(e){console.warn('foto não subiu',e&&e.message)}}}}finally{SUBINDO=false}
+  if(n)salvarLocal();return n}
 /* ===== navegação e casca ===== */
 let AREA='inicio',SUB='painel',PTAB=null,DATA=hoje();
 const perfilAt=()=>{const p=papelAt();return PERFIS[p]?p:null};
@@ -293,7 +311,7 @@ function render(){const app=$('app');
   setCor();const pf=perfilAt();
   app.innerHTML=pf?cascaPerfil(pf):cascaEscritorio();
   try{(pf?VIEWS[PTAB]:VIEWS[AREA+'_'+SUB]||VIEWS.vazio)()}catch(e){console.error(e);$('main').innerHTML=`<div class="alert bad">Algo deu errado nesta tela: ${esc(e.message)}</div>`}
-  marcaSync()}
+  marcaSync();resolveFotos()}
 function syncChip(){const [c,t]=syncInfo();return `<button class="chip-sync" data-a="syncInfo" title="${esc(t)}"><i id="syncDot" style="background:${c}"></i><span id="syncTxt" class="hide-m">${esc(t)}</span></button>`}
 function verComo(){if(MODO!=='local')return '';return `<select id="verComo" aria-label="Ver o app como" style="width:auto;min-height:34px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;border:0;font-size:13px;font-weight:600">
   ${[['','Escritório'],['vendedor','Vendedor'],['motorista','Entregador'],['cliente','Portal do cliente']].map(([v,n])=>`<option value="${v}" style="color:#000" ${(VER||'')===v?'selected':''}>Ver como: ${n}</option>`).join('')}</select>`}
@@ -323,7 +341,7 @@ function cascaPerfil(pf){const P=PERFIS[pf];const tab=P.tabs.find(t=>t[0]===PTAB
 
 /* folhas (modais) */
 function sheet(html,wide){fecha();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))fecha()});const f=o.querySelector('input,select,textarea');if(f&&!mob)setTimeout(()=>f.focus(),50);return o.firstChild}
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))fecha()});setTimeout(()=>resolveFotos(o),0);const f=o.querySelector('input,select,textarea');if(f&&!mob)setTimeout(()=>f.focus(),50);return o.firstChild}
 function fecha(){document.querySelectorAll('.ov').forEach(o=>o.remove())}
 function confirma(msg,ok,txt='Confirmar',perigo){const s=sheet(`<h3>${msg}</h3><div class="btns"><button class="btn ${perigo?'danger':''}" id="okc" style="flex:1">${txt}</button><button class="btn ghost" data-x>Cancelar</button></div>`);s.querySelector('#okc').onclick=()=>{fecha();ok()}}
 const empty=(icn,t,btn)=>`<div class="empty">${ic(icn)}<div>${t}</div>${btn||''}</div>`;
@@ -334,7 +352,7 @@ const fval=(f,n)=>{const e=f.elements[n];return e?e.value.trim():''};
 
 /* foto comprimida e assinatura */
 function lerFoto(file,max=720){return new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.62))};im.onerror=()=>res('');im.src=r.result};r.readAsDataURL(file)})}
-function campoFoto(id,val,rot='Foto'){return `<label>${rot}</label><input type="file" accept="image/*" capture="environment" id="${id}"><img id="${id}_v" class="ph" style="margin-top:8px;${val?'':'display:none'}" src="${val||''}" alt="${esc(rot)}">`}
+function campoFoto(id,val,rot='Foto'){return `<label>${rot}</label><input type="file" accept="image/*" capture="environment" id="${id}"><img id="${id}_v" class="ph" style="margin-top:8px;${val?'':'display:none'}" ${imgSrc(val)} alt="${esc(rot)}">`}
 function ligaFoto(id,cb){const i=$(id);if(!i)return;i.onchange=async()=>{const d=await lerFoto(i.files[0]);const v=$(id+'_v');if(d){v.src=d;v.style.display='block'}cb(d)}}
 function assinatura(cv){const ctx=cv.getContext('2d');const r=()=>{const b=cv.getBoundingClientRect();cv.width=b.width*2;cv.height=b.height*2;ctx.scale(2,2);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.strokeStyle='#141A2E'};r();let on=false,vazio=true;
   const p=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
@@ -450,7 +468,7 @@ function verPedido(id){const p=S.pedidos.find(x=>x.id===id);if(!p)return;const c
    ${(e.devol||[]).map(([pid,q,mo])=>`<tr><td class="muted">Devolução: ${esc(prodOf(pid).nome)} (${esc(mo||'')})</td><td class="n">-${N(q)}</td><td></td><td class="n">-${R$(q*num((p.itens.find(i=>i[0]===pid)||[])[2]))}</td></tr>`).join('')}
    <tr><td colspan="3" class="b">Total</td><td class="n b">${R$(totPed(p))}</td></tr></tbody></table>
    ${p.obs?`<p class="small"><b>Obs.:</b> ${esc(p.obs)}</p>`:''}
-   ${e.t?`<div class="card" style="margin-top:12px"><b>Entregue em ${fdt(e.t)}</b>${e.receb?' · recebido por '+esc(e.receb):''}${e.mot?' · '+esc(e.mot):''}<div class="two" style="margin-top:8px">${e.foto?`<img class="ph" src="${e.foto}" alt="Foto da entrega">`:''}${e.ass?`<img class="ph" style="background:#fff;object-fit:contain" src="${e.ass}" alt="Assinatura">`:''}</div></div>`:''}
+   ${e.t?`<div class="card" style="margin-top:12px"><b>Entregue em ${fdt(e.t)}</b>${e.receb?' · recebido por '+esc(e.receb):''}${e.mot?' · '+esc(e.mot):''}<div class="two" style="margin-top:8px">${e.foto?`<img class="ph" ${imgSrc(e.foto)} alt="Foto da entrega">`:''}${e.ass?`<img class="ph" style="background:#fff;object-fit:contain" ${imgSrc(e.ass)} alt="Assinatura">`:''}</div></div>`:''}
    ${p.st==='entregue'?`<p class="small">Vencimento: <b>${fd(vencPed(p))}</b> · ${p.pago?'<span class="tag ok">Pago</span>':'<span class="tag warn">Em aberto</span>'}</p>`:''}
    ${ed?`<label for="pst">Situação</label><select id="pst">${opts(Object.entries(STP).map(([k,v])=>[k,v[0]]),p.st)}</select>`:''}
    <div class="btns">${ed&&!['entregue','cancelado'].includes(p.st)?`<button class="btn" id="pedEd">${ic('edit',18)} Editar itens</button>`:''}<button class="btn ghost" data-x>Fechar</button></div>`,1);
@@ -525,9 +543,11 @@ function formProduto(id){const p=id?S.produtos.find(x=>x.id===id):{id:uid(),ativ
   const s=sheet(`<h3>${novo?'Novo produto':esc(p.nome)}</h3><form id="fp"><div class="two"><div><label>Nome</label><input name="nome" required value="${esc(p.nome||'')}"></div><div><label>Categoria</label><select name="cat">${opts(CATS.map(c=>[c,c]),p.cat)}</select></div></div>
    <div class="three"><div><label>Preço padrão do pacote (R$)</label><input name="preco" inputmode="decimal" value="${esc(p.preco||'')}"></div><div><label>Peso do pacote (kg)</label><input name="peso" inputmode="decimal" value="${esc(p.peso||'')}"></div><div><label>Unidades por pacote</label><input name="un" inputmode="numeric" value="${esc(p.un||'')}"></div></div>
    <div class="two"><div><label>Validade congelado (dias)</label><input name="val" inputmode="numeric" value="${esc(p.val||'')}"></div><div><label style="margin-top:34px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="ativo" style="width:auto;min-height:0" ${p.ativo!==false?'checked':''}> À venda</label></div></div>
+   <label>Ingredientes (vai na etiqueta)</label><textarea name="ingr" rows="2" placeholder="Como está no rótulo aprovado da fábrica">${esc(p.ingr||'')}</textarea>
+   <label>Alergênicos (vai na etiqueta)</label><input name="alerg" value="${esc(p.alerg||'')}" placeholder="Ex.: Contém glúten">
    <p class="note">O guia de preparo deste produto fica em Treinamento › Guia de preparo.</p>
    <div class="btns">${ed?`<button class="btn" type="submit" style="flex:1">${ic('check',18)} Salvar</button>`:''}<button class="btn ghost" type="button" data-x>Fechar</button></div></form>`);
-  s.querySelector('#fp').onsubmit=e=>{e.preventDefault();const f=e.target;p.nome=fval(f,'nome');p.cat=fval(f,'cat');['preco','peso','un','val'].forEach(k=>p[k]=num(fval(f,k)));p.ativo=f.elements.ativo.checked;if(novo)S.produtos.push(p);save();fecha();render();toast('Produto salvo')}}
+  s.querySelector('#fp').onsubmit=e=>{e.preventDefault();const f=e.target;p.nome=fval(f,'nome');p.cat=fval(f,'cat');['preco','peso','un','val'].forEach(k=>p[k]=num(fval(f,k)));p.ingr=fval(f,'ingr');p.alerg=fval(f,'alerg');p.ativo=f.elements.ativo.checked;if(novo)S.produtos.push(p);save();fecha();render();toast('Produto salvo')}}
 /* ---------- Logística: rotas do dia ---------- */
 function rotaDoDia(data){const peds=pedidosDoDia(data);const grupos=by(S.regioes,r=>r.nome).map(r=>({r,peds:by(peds.filter(p=>cliOf(p.cli).reg===r.id),p=>num(p.ordem!=null?p.ordem:cliOf(p.cli).km))})).filter(g=>g.peds.length);
   const sem=peds.filter(p=>!regOf(cliOf(p.cli).reg));if(sem.length)grupos.push({r:{id:'',nome:'Sem região'},peds:sem});return grupos}
@@ -602,7 +622,7 @@ VIEWS.logistica_combustivel=()=>{const m=mesDe(hoje());const ab=S.abast.slice().
    <div class="card"><h3>${ic('pin')} Custo de combustível por região</h3>${Object.entries(porReg).map(([k,x])=>`<div class="row"><div class="grow"><div class="t">${esc(k)}</div><div class="s">${N(x.km)} km rodados nas viagens</div></div><b>${R$(x.v)}</b></div>`).join('')||empty('pin','Registre viagens com km de volta.')}<p class="note">Km da viagem × custo por km do caminhão (dividido quando a viagem atende mais de uma região).</p></div></div>
   <div class="card" style="margin-top:14px"><h3>${ic('lista')} Abastecimentos</h3>${ab.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Dia</th><th>Caminhão</th><th>Motorista</th><th>Posto</th><th class="n">Km</th><th class="n">Litros</th><th class="n">Valor</th><th class="n">R$/l</th><th>Cupom</th></tr></thead><tbody>
    ${ab.slice(0,80).map(a=>`<tr><td>${fd(a.data)}</td><td>${esc(veicOf(a.veic).nome)}</td><td>${esc(a.mot||'')}</td><td>${esc(a.posto||'')}</td><td class="n">${N(a.km)}</td><td class="n">${N(a.litros,1)}</td><td class="n b">${R$(a.valor)}</td><td class="n">${a.litros?R$(a.valor/a.litros):''}</td><td>${a.foto?`<button class="btn ghost sm" data-cupom="${a.id}">${ic('foto',16)}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:empty('bomba','Nenhum abastecimento ainda.')}</div>`;
-  M().querySelectorAll('[data-cupom]').forEach(b=>b.onclick=()=>{const a=S.abast.find(x=>x.id===b.dataset.cupom);sheet(`<h3>Cupom do posto</h3><img class="ph" style="max-height:70vh;object-fit:contain" src="${a.foto}" alt="Cupom"><div class="btns"><button class="btn ghost" data-x>Fechar</button></div>`)})};
+  M().querySelectorAll('[data-cupom]').forEach(b=>b.onclick=()=>{const a=S.abast.find(x=>x.id===b.dataset.cupom);sheet(`<h3>Cupom do posto</h3><img class="ph" style="max-height:70vh;object-fit:contain" ${imgSrc(a.foto)} alt="Cupom"><div class="btns"><button class="btn ghost" data-x>Fechar</button></div>`)})};
 ACOES.novoAbast=()=>formAbast();
 function formAbast(vid){let foto='';const nm=(USER&&USER.user_metadata&&USER.user_metadata.full_name)||'';
   const s=sheet(`<h3>${ic('bomba')} Abastecimento</h3><form id="fa"><div class="two"><div><label>Caminhão</label><select name="veic" required>${opts(S.veiculos.map(x=>[x.id,x.nome]),vid||(S.veiculos[0]||{}).id)}</select></div><div><label>Dia</label><input type="date" name="data" value="${hoje()}"></div></div>
@@ -627,15 +647,16 @@ VIEWS.producao_programa=()=>{const peds=pedidosDoDia(DATA);const tot={};peds.for
   M().querySelectorAll('[data-lote]').forEach(b=>b.onclick=()=>formLote(null,b.dataset.lote,b.dataset.q));
   $('pimp').onclick=()=>{$('printArea').innerHTML=`<h2>Produção para entrega de ${fdl(DATA)}</h2><table class="tbl">${linhas.map(([pid,q])=>`<tr><td>${esc(prodOf(pid).nome)}</td><td class="n">${N(q)} pct</td><td class="n">${N(q*num(prodOf(pid).un))} un</td><td class="n">${N(q*num(prodOf(pid).peso),1)} kg</td></tr>`).join('')}</table>`;window.print()}};
 VIEWS.producao_lotes=()=>{const t=hoje();const l=S.lotes.slice().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,150);
-  M().innerHTML=`<div class="toolbar"><div class="muted small">Cada fornada vira um lote com código e validade, para rastrear o que foi para cada cliente.</div><div class="sp"></div>${pode('lote')?`<button class="btn" data-a="novoLote">${ic('plus',18)} Novo lote</button>`:''}</div>
-  <div class="card">${l.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Lote</th><th>Produto</th><th>Produzido</th><th class="n">Pacotes</th><th>Local</th><th>Validade</th></tr></thead><tbody>
-  ${l.map(x=>{const st=x.val<t?['bad','Vencido']:x.val<=addD(t,7)?['warn','Vence em breve']:['ok','No prazo'];return `<tr><td><b>${esc(x.cod)}</b></td><td>${esc(prodOf(x.prod).nome)}</td><td>${fd(x.data)}</td><td class="n">${N(x.qtd)}</td><td>${esc(x.local||'')}</td><td>${fd(x.val)} <span class="tag ${st[0]}">${st[1]}</span></td></tr>`}).join('')}</tbody></table></div>`:empty('caixa','Nenhum lote registrado.')}</div>`};
+  M().innerHTML=`<div class="toolbar"><div class="muted small">Cada fornada vira um lote com código e validade, para rastrear o que foi para cada cliente.</div><div class="sp"></div>${l.length?`<button class="btn soft" data-a="etiquetas">${ic('caixa',18)} Etiquetas</button>`:''}${pode('lote')?`<button class="btn" data-a="novoLote">${ic('plus',18)} Novo lote</button>`:''}</div>
+  <div class="card">${l.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Lote</th><th>Produto</th><th>Produzido</th><th class="n">Pacotes</th><th>Local</th><th>Validade</th><th></th></tr></thead><tbody>
+  ${l.map(x=>{const st=x.val<t?['bad','Vencido']:x.val<=addD(t,7)?['warn','Vence em breve']:['ok','No prazo'];return `<tr><td><b>${esc(x.cod)}</b></td><td>${esc(prodOf(x.prod).nome)}</td><td>${fd(x.data)}</td><td class="n">${N(x.qtd)}</td><td>${esc(x.local||'')}</td><td>${fd(x.val)} <span class="tag ${st[0]}">${st[1]}</span></td><td><button class="btn ghost sm" data-etq="${x.id}">${ic('caixa',14)} Etiquetas</button></td></tr>`}).join('')}</tbody></table></div>`:empty('caixa','Nenhum lote registrado.')}</div>`;
+  M().querySelectorAll('[data-etq]').forEach(b=>b.onclick=()=>formEtiquetas(b.dataset.etq))};
 ACOES.novoLote=()=>formLote();
 function formLote(id,pid,q){const p=pid?prodOf(pid):null;const s=sheet(`<h3>Registrar lote</h3><form id="fl"><div class="two"><div><label>Produto</label><select name="prod">${opts(S.produtos.map(x=>[x.id,x.nome]),pid)}</select></div><div><label>Dia da produção</label><input type="date" name="data" value="${hoje()}"></div></div>
    <div class="two"><div><label>Pacotes</label><input name="qtd" inputmode="numeric" value="${esc(q||'')}" required></div><div><label>Local na câmara</label><input name="local" value="Câmara 1"></div></div>
    <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar lote</button><button class="btn ghost" type="button" data-x>Cancelar</button></div></form>`);
   s.querySelector('#fl').onsubmit=e=>{e.preventDefault();const f=e.target;const pr=prodOf(fval(f,'prod'));const data=fval(f,'data');const n=S.lotes.filter(l=>l.data===data).length+1;
-   S.lotes.push({id:uid(),prod:pr.id,data,qtd:num(fval(f,'qtd')),local:fval(f,'local'),val:addD(data,num(pr.val)||60),cod:data.replace(/-/g,'').slice(2)+'-'+n});save();fecha();render();toast('Lote salvo com validade até '+fd(addD(data,num(pr.val)||60)))}}
+   const lt={id:uid(),prod:pr.id,data,qtd:num(fval(f,'qtd')),local:fval(f,'local'),val:addD(data,num(pr.val)||60),cod:data.replace(/-/g,'').slice(2)+'-'+n};S.lotes.push(lt);save();fecha();render();toast('Lote salvo com validade até '+fd(lt.val));setTimeout(()=>confirma('Imprimir as etiquetas deste lote agora?',()=>formEtiquetas(lt.id),'Fazer etiquetas'),400)}}
 VIEWS.producao_camara=()=>{const t=hoje();const l=S.temps.slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));const ult=l[0];
   const dias=[];for(let i=6;i>=0;i--){const d=addD(t,-i);const xs=S.temps.filter(x=>x.data===d).map(x=>num(x.temp));dias.push([d,xs.length?Math.max(...xs):null])}
   M().innerHTML=`<div class="toolbar"><div class="muted small">Congelado precisa ficar a -18 °C ou mais frio. Registre a leitura do termômetro pelo menos duas vezes ao dia.</div><div class="sp"></div>${pode('temp')?`<button class="btn" data-a="novaTemp">${ic('termo',18)} Registrar temperatura</button>`:''}</div>
@@ -645,6 +666,42 @@ VIEWS.producao_camara=()=>{const t=hoje();const l=S.temps.slice().sort((a,b)=>(b
 ACOES.novaTemp=()=>{const d=new Date();const s=sheet(`<h3>${ic('termo')} Temperatura da câmara</h3><form id="ft"><div class="three"><div><label>Câmara</label><input name="camara" value="Câmara 1"></div><div><label>Hora</label><input type="time" name="hora" value="${pad(d.getHours())}:${pad(d.getMinutes())}"></div><div><label>Temperatura (°C)</label><input name="temp" inputmode="decimal" required placeholder="-20"></div></div>
   <label>Responsável</label><input name="resp" value="${esc((USER&&USER.user_metadata&&USER.user_metadata.full_name)||'')}"><div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button><button class="btn ghost" type="button" data-x>Cancelar</button></div></form>`);
   s.querySelector('#ft').onsubmit=e=>{e.preventDefault();const f=e.target;let t=num(fval(f,'temp'));if(t>0&&!/^\+/.test(fval(f,'temp')))t=-t;S.temps.push({id:uid(),data:hoje(),hora:fval(f,'hora'),camara:fval(f,'camara'),temp:t,resp:fval(f,'resp')});save();fecha();render();toast(t>-18?'Atenção: acima de -18 °C':'Temperatura registrada')}};
+
+/* ===== etiquetas dos pacotes (por lote) ===== */
+const FMT_ETQ={t100:{nome:'Rolo térmico 100 × 60 mm',w:100,h:60,pag:'100mm 60mm',cols:1},t60:{nome:'Rolo térmico 60 × 40 mm',w:60,h:40,pag:'60mm 40mm',cols:1},a4:{nome:'Folha A4, 21 por folha (3 × 7)',w:70,h:42.4,pag:'A4',cols:3}};
+const dbr=s=>s?s.split('-').reverse().join('/'):'';
+function urlPrep(pid){return location.origin+location.pathname+'?prep='+(MODO==='nuvem'&&EMP?EMP.id:'teste')+':'+pid}
+ACOES.etiquetas=()=>{const l=S.lotes.slice().sort((a,b)=>b.data.localeCompare(a.data));if(l.length)formEtiquetas(l[0].id)};
+function etiquetaHTML(lt,f,o){const p=prodOf(lt.prod),F=FMT_ETQ[f],pq=F.h<45;const emp=S.cfg.rotulo||S.empresa||'';const cons=S.cfg.conserva||'Conservar congelado a -18 °C ou mais frio.';
+  const peso=num(p.peso)?`${N(p.peso,num(p.peso)%1?1:0)} kg`:'';const un=num(p.un)?`${N(p.un)} un`:'';
+  return `<div class="etq" style="width:${F.w}mm;height:${F.h}mm"><div class="tx">
+   <div class="emp">${esc(String(emp).split('\n')[0])}</div><div class="pn">${esc(p.nome)}</div>
+   <div class="ln"><b>${[peso&&'Peso líquido '+peso,un].filter(Boolean).join(' · ')}</b></div>
+   <div class="ln dt"><span>FAB <b>${dbr(lt.data)}</b></span><span>VAL <b>${dbr(lt.val)}</b></span><span>LOTE <b>${esc(lt.cod)}</b></span></div>
+   ${!pq&&o.ingr&&p.ingr?`<div class="sm">Ingredientes: ${esc(p.ingr)}</div>`:''}${p.alerg?`<div class="al">${esc(p.alerg)}</div>`:''}
+   <div class="sm"><b>${esc(cons)}</b></div>${!pq&&String(emp).includes('\n')?`<div class="xs">${esc(String(emp).split('\n').slice(1).join(' · '))}</div>`:''}
+  </div>${o.qr?`<div class="qr">${qrSvg(urlPrep(p.id))}<div class="xs">Modo de preparo</div></div>`:''}</div>`}
+function formEtiquetas(lid){const lt=S.lotes.find(x=>x.id===lid);if(!lt)return;const p=prodOf(lt.prod);
+  const s=sheet(`<h3>Etiquetas · ${esc(p.nome)}</h3><p class="small muted">Lote ${esc(lt.cod)} · fabricado ${fd(lt.data)} · validade ${fd(lt.val)}</p>
+   <form id="fet"><div class="two"><div><label>Lote</label><select name="lote">${opts(S.lotes.slice().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,60).map(x=>[x.id,x.cod+' · '+prodOf(x.prod).nome]),lid)}</select></div><div><label>Quantas etiquetas</label><input name="qtd" inputmode="numeric" value="${num(lt.qtd)||1}"></div></div>
+   <label>Tamanho</label><select name="fmt">${opts(Object.entries(FMT_ETQ).map(([k,v])=>[k,v.nome]),localStorage.getItem('fornada_etq')||'t100')}</select>
+   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" name="qr" style="width:auto;min-height:0" checked> QR que abre o guia de preparo no app</label>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="ingr" style="width:auto;min-height:0" checked> Ingredientes (nas etiquetas maiores)</label>
+   <div id="etqprev" style="margin-top:12px;overflow:auto;background:#F4F5F8;border-radius:12px;padding:12px;display:flex;justify-content:center"></div>
+   <p class="note">Para saco congelado: etiqueta sintética (BOPP ou PP) com adesivo para freezer e fita de resina, aplicada no saco seco. O texto legal do rótulo é da fábrica: ingredientes, alergênicos e dados da empresa saem do cadastro do produto e de Empresa e equipe.</p>
+   <div class="btns"><button class="btn" type="submit" style="flex:1">${ic('baixar',18)} Imprimir</button><button class="btn ghost" type="button" data-x>Fechar</button></div></form>`,1);
+  const f=s.querySelector('#fet');const op=()=>({lote:f.elements.lote.value,fmt:f.elements.fmt.value,qr:f.elements.qr.checked,ingr:f.elements.ingr.checked,qtd:Math.max(1,Math.min(2000,Math.round(num(f.elements.qtd.value))||1))});
+  const prev=()=>{const o=op();const l2=S.lotes.find(x=>x.id===o.lote)||lt;$('etqprev').innerHTML=`<div style="background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)">${etiquetaHTML(l2,o.fmt,o)}</div><style>${CSS_ETQ}</style>`};
+  f.elements.lote.onchange=()=>{const l2=S.lotes.find(x=>x.id===f.elements.lote.value);if(l2)f.elements.qtd.value=num(l2.qtd)||1;prev()};['fmt','qr','ingr'].forEach(k=>f.elements[k].onchange=prev);prev();
+  f.onsubmit=e=>{e.preventDefault();const o=op();try{localStorage.setItem('fornada_etq',o.fmt)}catch(x){}const l2=S.lotes.find(x=>x.id===o.lote)||lt;imprimirEtiquetas(l2,o)}}
+const CSS_ETQ=`.etq{box-sizing:border-box;display:flex;gap:2mm;padding:2.2mm 2.6mm;font-family:Arial,Helvetica,sans-serif;color:#000;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+.etq .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.6mm}.etq .emp{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.etq .pn{font-size:12pt;font-weight:800;line-height:1.05}.etq .ln{font-size:7.5pt}.etq .dt{display:flex;gap:2.5mm;flex-wrap:wrap}.etq .sm{font-size:5.8pt;line-height:1.15}
+.etq .xs{font-size:5pt;line-height:1.1}.etq .al{font-size:6.5pt;font-weight:800;text-transform:uppercase}.etq .qr{width:19mm;flex:none;text-align:center}.etq .qr svg{width:19mm;height:19mm;display:block}`;
+function imprimirEtiquetas(lt,o){const F=FMT_ETQ[o.fmt];const um=etiquetaHTML(lt,o.fmt,o);const todas=Array.from({length:o.qtd},()=>um).join('');
+  const corpo=F.cols>1?`<div style="display:grid;grid-template-columns:repeat(${F.cols},${F.w}mm);grid-auto-rows:${F.h}mm;justify-content:center;padding-top:${(297-7*F.h)/2}mm">${todas}</div>`:todas;
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas ${esc(lt.cod)}</title><style>@page{size:${F.pag};margin:0}body{margin:0}${CSS_ETQ}${F.cols>1?'':'.etq{page-break-after:always;break-after:page}'}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
+  const w=window.open('','_blank');if(!w){toast('Libere as janelas do navegador para imprimir');return}w.document.open();w.document.write(html);w.document.close()}
 /* ---------- Comodato e Técnico ---------- */
 VIEWS.comodato_equips=()=>{const l=by(S.equips,e=>(e.cli?cliOf(e.cli).nome:'zz')+e.tipo);
   M().innerHTML=`<div class="toolbar"><div class="muted small">Cada equipamento cedido tem ficha, QR e contrato. A padaria lê o QR com a câmera do celular para abrir um chamado.</div><div class="sp"></div>${pode('equip')?`<button class="btn" data-a="novoEquip">${ic('plus',18)} Novo equipamento</button>`:''}</div>
@@ -657,8 +714,8 @@ function qrSvg(txt){try{const q=qrcode(0,'M');q.addData(txt);q.make();return q.c
 function urlEquip(e){return location.origin+location.pathname+'?eq='+(MODO==='nuvem'&&EMP?EMP.id:'teste')+':'+e.id}
 function fichaEquip(id){const e=S.equips.find(x=>x.id===id);if(!e)return;const chs=by(S.chamados.filter(c=>c.eq===id),c=>c.aberto).reverse();const ct=e.contrato||{};
   const s=sheet(`<h3>${esc(e.tipo)} · ${esc(e.serie||'')}</h3><p class="muted small">${esc([e.marca,e.modelo].filter(Boolean).join(' · '))} · ${e.cli?'em '+esc(cliOf(e.cli).nome):'no estoque'}${e.inst?' desde '+fd(e.inst):''}</p>
-   <div class="grid g2"><div>${e.foto?`<img class="ph" src="${e.foto}" alt="Foto do equipamento">`:''}
-    <div class="card" style="margin-top:10px"><b>Contrato de comodato</b>${ct.t?`<p class="small">Assinado em ${fd(ct.t)} por <b>${esc(ct.nome)}</b>${ct.doc?' ('+esc(ct.doc)+')':''}</p>${ct.ass?`<img class="ph" style="object-fit:contain;background:#fff;max-height:110px" src="${ct.ass}" alt="Assinatura">`:''}`:`<p class="small muted">Ainda não assinado.</p>${e.cli&&pode('equip')?`<button class="btn sm" id="eass">${ic('ass',16)} Colher assinatura no celular</button>`:''}`}</div>
+   <div class="grid g2"><div>${e.foto?`<img class="ph" ${imgSrc(e.foto)} alt="Foto do equipamento">`:''}
+    <div class="card" style="margin-top:10px"><b>Contrato de comodato</b>${ct.t?`<p class="small">Assinado em ${fd(ct.t)} por <b>${esc(ct.nome)}</b>${ct.doc?' ('+esc(ct.doc)+')':''}</p>${ct.ass?`<img class="ph" style="object-fit:contain;background:#fff;max-height:110px" ${imgSrc(ct.ass)} alt="Assinatura">`:''}`:`<p class="small muted">Ainda não assinado.</p>${e.cli&&pode('equip')?`<button class="btn sm" id="eass">${ic('ass',16)} Colher assinatura no celular</button>`:''}`}</div>
     <div class="card" style="margin-top:10px"><b>Mínimo combinado</b><p class="small">${e.minimo?R$(e.minimo)+' por mês':'Sem mínimo'}${e.cli&&e.minimo?` · comprou ${R$(compraMes(e.cli))} este mês`:''}</p></div></div>
    <div><div class="qr" id="eqr">${qrSvg(urlEquip(e))}</div><p class="note" style="text-align:center">Cole este QR no equipamento. A padaria aponta a câmera e abre o chamado já com o equipamento certo.</p><button class="btn ghost full" id="eqimp">${ic('qr',18)} Imprimir etiqueta</button></div></div>
    <h3 style="font-size:15px;margin-top:16px">Histórico de chamados</h3>${chs.map(c=>`<div class="row"><div class="grow"><div class="t">${esc(c.prob)}</div><div class="s">${fdt(c.aberto)}${c.solucao?' · '+esc(c.solucao):''}</div></div><span class="tag ${c.st==='resolvido'?'ok':'warn'}">${c.st==='resolvido'?'Resolvido':c.st==='atendimento'?'Em atendimento':'Aberto'}</span></div>`).join('')||'<div class="small muted">Nenhum chamado.</div>'}
@@ -699,19 +756,19 @@ function abrirChamado(eqId){const cli=papelAt()==='cliente'?cliAtual():null;cons
   ligaFoto('chf',d=>foto=d);
   s.querySelector('#fch').onsubmit=e=>{e.preventDefault();const f=e.target;const eq=eqOf(fval(f,'eq'));S.chamados.push({id:uid(),eq:eq.id,cli:eq.cli,prob:fval(f,'prob'),foto,st:'aberto',aberto:new Date().toISOString(),origem:cli?'portal':'escritorio'});save();fecha();render();toast(cli?'Chamado enviado. A fábrica já foi avisada.':'Chamado aberto')}}
 function verChamado(id){const c=S.chamados.find(x=>x.id===id);const ed=pode('chamado')&&papelAt()!=='cliente';
-  const s=sheet(`<h3>${esc(eqOf(c.eq).tipo)} · ${esc(cliOf(c.cli).nome)}</h3><p class="small muted">Aberto em ${fdt(c.aberto)}${c.origem==='portal'?' pela padaria':''}</p><p>${esc(c.prob)}</p>${c.foto?`<img class="ph" src="${c.foto}" alt="Foto do problema">`:''}
+  const s=sheet(`<h3>${esc(eqOf(c.eq).tipo)} · ${esc(cliOf(c.cli).nome)}</h3><p class="small muted">Aberto em ${fdt(c.aberto)}${c.origem==='portal'?' pela padaria':''}</p><p>${esc(c.prob)}</p>${c.foto?`<img class="ph" ${imgSrc(c.foto)} alt="Foto do problema">`:''}
    ${ed?`<form id="fcv"><div class="two"><div><label>Situação</label><select name="st">${opts([['aberto','Aberto'],['atendimento','Em atendimento'],['resolvido','Resolvido']],c.st)}</select></div><div><label>Técnico</label><input name="tec" value="${esc(c.tec||'')}"></div></div><label>O que foi feito e peças trocadas</label><textarea name="solucao">${esc(c.solucao||'')}</textarea>
    <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button><button class="btn ghost" type="button" data-x>Fechar</button></div></form>`:`${c.solucao?`<p class="small"><b>Solução:</b> ${esc(c.solucao)}</p>`:''}<div class="btns"><button class="btn ghost" data-x>Fechar</button></div>`}`);
   const f=s.querySelector('#fcv');if(f)f.onsubmit=e=>{e.preventDefault();const st=fval(f,'st');if(st==='resolvido'&&c.st!=='resolvido')c.fechado=new Date().toISOString();c.st=st;c.tec=fval(f,'tec');c.solucao=fval(f,'solucao');save();fecha();render();toast('Chamado atualizado')}}
 
 /* ---------- Treinamento ---------- */
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''};
-function cardReceita(r){return `<button class="card" style="text-align:left;cursor:pointer;padding:0;overflow:hidden" data-rec="${r.id}"><div class="pic" style="border-radius:0">${r.foto?`<img src="${r.foto}" alt="">`:ic('cozinha',40)}</div><div style="padding:12px 14px"><b>${esc(r.nome)}</b><div class="small muted">${esc(prodOf(r.prod).nome)}${ytId(r.video)?' · com vídeo':''}</div></div></button>`}
+function cardReceita(r){return `<button class="card" style="text-align:left;cursor:pointer;padding:0;overflow:hidden" data-rec="${r.id}"><div class="pic" style="border-radius:0">${r.foto?`<img ${imgSrc(r.foto)} alt="">`:ic('cozinha',40)}</div><div style="padding:12px 14px"><b>${esc(r.nome)}</b><div class="small muted">${esc(prodOf(r.prod).nome)}${ytId(r.video)?' · com vídeo':''}</div></div></button>`}
 VIEWS.treino_receitas=()=>{M().innerHTML=`<div class="toolbar"><div class="muted small">Receitas de finalização por variação: recheado, queijo derretido, creme. A padaria vê tudo no portal.</div><div class="sp"></div>${pode('receita')?`<button class="btn" data-a="novaReceita">${ic('plus',18)} Nova receita</button>`:''}</div>
   <div class="feat">${S.receitas.map(cardReceita).join('')||empty('cozinha','Nenhuma receita ainda.')}</div>`;M().querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>verReceita(b.dataset.rec))};
 ACOES.novaReceita=()=>formReceita();
 function verReceita(id){const r=S.receitas.find(x=>x.id===id);const y=ytId(r.video);
-  const s=sheet(`<h3>${esc(r.nome)}</h3><p class="small muted">Base: ${esc(prodOf(r.prod).nome)}</p>${r.foto?`<img class="ph" src="${r.foto}" alt="">`:''}
+  const s=sheet(`<h3>${esc(r.nome)}</h3><p class="small muted">Base: ${esc(prodOf(r.prod).nome)}</p>${r.foto?`<img class="ph" ${imgSrc(r.foto)} alt="">`:''}
    ${y?`<div style="position:relative;padding-top:56.25%;margin-top:10px;border-radius:12px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/${y}" title="Vídeo da receita" style="position:absolute;inset:0;width:100%;height:100%;border:0" allowfullscreen></iframe></div>`:r.video?`<p><a href="${esc(r.video)}" target="_blank" rel="noopener">${ic('video',16)} Ver vídeo</a></p>`:''}
    <div class="grid g2" style="margin-top:12px"><div><b>Ingredientes</b><ul class="small">${String(r.ingr||'').split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><b>Passo a passo</b><ol class="small">${String(r.passos||'').split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div></div>
    <div class="btns"><button class="btn soft" id="rguia">${ic('relogio',18)} Guia de preparo do produto</button>${pode('receita')&&papelAt()!=='cliente'?`<button class="btn ghost" id="red">${ic('edit',18)} Editar</button>`:''}<button class="btn ghost" data-x>Fechar</button></div>`,1);
@@ -766,7 +823,7 @@ ACOES.novoTreino=()=>{const CHK=['Climatizadora e fermentações','Descanso e ma
   const a=assinatura(s.querySelector('#tsig'));s.querySelector('#tlimpa').onclick=()=>a.limpa();
   s.querySelector('#ftr').onsubmit=e=>{e.preventDefault();const f=e.target;S.treinos.push({id:uid(),cli:fval(f,'cli'),data:fval(f,'data'),pessoa:fval(f,'pessoa'),instrutor:fval(f,'instrutor'),prods:ativos(S.produtos).filter(p=>f.elements['p_'+p.id].checked).map(p=>p.id),check:CHK.filter((c,i)=>f.elements['c'+i].checked),ass:a.dado()});save();fecha();render();toast('Treinamento registrado')}};
 VIEWS.treino_cardapio=()=>{M().innerHTML=`<div class="alert info">${ic('foto')}<div>Fotos dos pães prontos para a padaria mostrar ao consumidor e usar nas redes. Elas vêm das fotos das receitas.</div></div>
-  <div class="feat">${S.receitas.map(r=>`<div class="card" style="padding:0;overflow:hidden"><div class="pic" style="border-radius:0">${r.foto?`<img src="${r.foto}" alt="${esc(r.nome)}">`:ic('foto',40)}</div><div style="padding:12px 14px"><b>${esc(r.nome)}</b>${r.foto?`<div style="margin-top:8px"><a class="btn ghost sm" href="${r.foto}" download="${esc(r.nome)}.jpg">${ic('baixar',14)} Baixar foto</a></div>`:'<div class="small muted">Sem foto ainda: adicione em Receitas.</div>'}</div></div>`).join('')||empty('foto','Cadastre receitas com foto.')}</div>`};
+  <div class="feat">${S.receitas.map(r=>`<div class="card" style="padding:0;overflow:hidden"><div class="pic" style="border-radius:0">${r.foto?`<img ${imgSrc(r.foto)} alt="${esc(r.nome)}">`:ic('foto',40)}</div><div style="padding:12px 14px"><b>${esc(r.nome)}</b>${r.foto?`<div style="margin-top:8px"><a class="btn ghost sm" ${imgSrc(r.foto).replace('src=','href=')} target="_blank" rel="noopener" download="${esc(r.nome)}.jpg">${ic('baixar',14)} Baixar foto</a></div>`:'<div class="small muted">Sem foto ainda: adicione em Receitas.</div>'}</div></div>`).join('')||empty('foto','Cadastre receitas com foto.')}</div>`};
 /* ---------- Custos e Financeiro ---------- */
 VIEWS.financeiro_receber=()=>{const t=hoje();const l=by(S.pedidos.filter(p=>p.st==='entregue'&&!p.pago),vencPed);const venc=l.filter(p=>vencPed(p)<t),sem=l.filter(p=>vencPed(p)>=t&&vencPed(p)<=addD(t,7));
   const pagosMes=S.pedidos.filter(p=>p.pago&&mesDe(p.pagoEm||p.data)===mesDe(t));
@@ -836,6 +893,8 @@ ACOES.config=()=>{fecha();const ops=['gerente','comercial','vendedor','logistica
    ${gestor()?`<form id="fcfg"><div class="two"><div><label>Nome da fábrica</label><input name="emp" value="${esc(S.empresa)}"></div><div><label>Endereço da fábrica (saída das rotas)</label><input name="fab" value="${esc(S.cfg.fabrica||'')}"></div></div>
    <div class="three"><div><label>Corte padrão (véspera)</label><input type="time" name="corte" value="${esc(S.cfg.corte||'16:00')}"></div><div><label>Pedido mínimo padrão (R$)</label><input name="min" inputmode="decimal" value="${esc(S.cfg.minimo||'')}"></div><div><label>Preço do diesel (R$/l)</label><input name="diesel" inputmode="decimal" value="${esc(S.cfg.diesel||'')}"></div></div>
    <label>Dias sem entrega (feriados), no formato dia/mês</label><input name="fer" value="${esc(S.cfg.feriados||'')}" placeholder="Ex.: 25/12, 01/01, 21/04"><p class="note">Nesses dias o pedido pula para a próxima entrega da região.</p>
+   <label>Dados da empresa na etiqueta (1ª linha em destaque; depois razão social, CNPJ, endereço)</label><textarea name="rotulo" rows="3" placeholder="Nome da marca&#10;Razão social · CNPJ&#10;Endereço · cidade">${esc(S.cfg.rotulo||'')}</textarea>
+   <label>Frase de conservação na etiqueta</label><input name="conserva" value="${esc(S.cfg.conserva||'')}" placeholder="Conservar congelado a -18 °C ou mais frio.">
    <button class="btn soft" type="submit" style="margin-top:10px">Salvar dados da empresa</button></form>`:`<p><b>${esc(S.empresa)}</b></p>`}
    <h3 style="margin-top:18px;font-size:16px">Equipe</h3>
    ${MODO!=='nuvem'?`<p class="small muted">No modo teste não há equipe. Entre com Google para convidar vendedor, entregador, produção, técnico, financeiro e as padarias, cada um vendo só a parte dele.</p>`:`
@@ -848,7 +907,7 @@ ACOES.config=()=>{fecha();const ops=['gerente','comercial','vendedor','logistica
    ${MODO==='nuvem'?`<div class="btns"><button class="btn ghost" data-a="trocarEmp">Trocar de fábrica</button><button class="btn ghost" data-a="excluirConta">Excluir minha conta</button></div>`:`<div class="btns"><button class="btn ghost" id="zerar">Apagar os dados de exemplo e começar do zero</button></div>`}
    <p class="note"><a href="privacidade.html" target="_blank">Privacidade</a> · <a href="termos.html" target="_blank">Termos</a> · <a href="excluir-conta.html" target="_blank">Excluir conta</a></p>
    <div class="btns"><button class="btn full" data-x>Pronto</button></div>`,1);
-   const fc=s.querySelector('#fcfg');if(fc)fc.onsubmit=async e=>{e.preventDefault();const f=e.target;S.cfg.fabrica=fval(f,'fab');S.cfg.corte=fval(f,'corte');S.cfg.minimo=num(fval(f,'min'));S.cfg.diesel=num(fval(f,'diesel'));S.cfg.feriados=fval(f,'fer');const nome=fval(f,'emp');
+   const fc=s.querySelector('#fcfg');if(fc)fc.onsubmit=async e=>{e.preventDefault();const f=e.target;S.cfg.fabrica=fval(f,'fab');S.cfg.corte=fval(f,'corte');S.cfg.minimo=num(fval(f,'min'));S.cfg.diesel=num(fval(f,'diesel'));S.cfg.feriados=fval(f,'fer');S.cfg.rotulo=fval(f,'rotulo');S.cfg.conserva=fval(f,'conserva');const nome=fval(f,'emp');
     if(MODO==='nuvem'&&nome&&nome!==EMP.nome){const {error}=await SB.from('pao_empresas').update({nome}).eq('id',EMP.id);if(error)return toast('Erro: '+error.message);EMP.nome=nome}S.empresa=nome||S.empresa;save();render();toast('Dados salvos');draw()};
    const z=s.querySelector('#zerar');if(z)z.onclick=()=>confirma('Apagar todos os dados de exemplo deste aparelho?',()=>{const p=demo().produtos.map(x=>Object.assign(x,{preco:0}));S=vazio();S.empresa='Minha fábrica';S.produtos=p;salvarLocal();render();toast('Pronto: cadastre seus clientes, regiões e preços')},'Apagar',1);
    const fe=s.querySelector('#feq');if(fe)fe.onsubmit=async e=>{e.preventDefault();const em=s.querySelector('#ee').value.trim().toLowerCase();const {error}=await SB.from('pao_convites').upsert({empresa_id:EMP.id,email:em,papel:s.querySelector('#ep').value,cliente_id:null});if(error)return toast('Erro: '+error.message);await carregarEquipe();toast('Convite criado para '+em);draw()};
