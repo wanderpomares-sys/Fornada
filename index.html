@@ -200,6 +200,486 @@ textarea{min-height:80px;resize:vertical}
 <div id="printArea"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<!-- guia-implantacao-30-12 -->
+<script>
+window.GUIA_IMPLANTACAO = {
+  id: 'fornada',
+  nome: 'Fornada',
+  cores: { fundo: '#141A2E', destaque: '#D9A441', textoDestaque: '#2A1C05' },
+  fim: 'Empresa, equipe, produtos, regiões, clientes, frota, produção, equipamentos, receitas e custos prontos. Faça uma semana de teste em paralelo antes da virada.',
+  etapas: [
+    { t: 'Decida antes de cadastrar', tela: 'Começo',
+      txt: 'Tenha na mão:<ul><li><b>Produtos</b> e preço de cada pacote.</li><li><b>Regiões de entrega</b>, dias e horário de corte.</li><li><b>Pedido mínimo</b> e prazo de pagamento.</li><li><b>Quem entra</b> em cada papel: escritório, vendedor, entregador, produção, técnico, financeiro e cliente.</li></ul>Depois toque em <b>Já fiz / Próxima</b>.' },
+    { t: 'Entre com a conta do dono', tela: 'Entrada',
+      txt: 'Toque em <b>Entrar com Google</b> e escolha a conta do dono da fábrica. Só para conhecer, toque em <b>Testar com dados de exemplo</b> — no teste os dados ficam só neste aparelho. Se você já entrou, toque em <b>Já fiz / Próxima</b>.',
+      alvo: '[data-a="google"]' },
+    { t: 'Crie a sua fábrica', tela: 'Suas fábricas',
+      txt: 'Em <b>Cadastrar minha fábrica</b>, digite o nome da fábrica e toque em <b>Criar</b>. Recebeu um código? Digite em <b>Entrar com o código que recebeu</b> e toque em <b>Entrar</b>. Se a fábrica já existe, toque nela na lista.',
+      alvo: '#nn' },
+    { t: 'Instale o app no celular', tela: 'Topo do app',
+      txt: 'Toque em <b>Instalar</b> no topo. No iPhone: Safari, botão Compartilhar, <b>Adicionar à Tela de Início</b>. Instale no celular de cada perfil: vendedor, entregador e clientes.',
+      alvo: '.instbtn' },
+    { t: 'Abra Empresa e equipe', tela: 'Topo do app',
+      txt: 'Toque na <b>engrenagem</b> destacada, no topo. É lá que ficam os dados da empresa e os convites da equipe.',
+      alvo: '[data-a="config"]',
+      ir: { rotulo: 'Abrir Empresa e equipe', acao: 'click:[data-a="config"]' } },
+    { t: 'Preencha os dados da empresa', tela: 'Empresa e equipe',
+      txt: 'Campo a campo:<ul><li><b>Nome da fábrica</b> e <b>Endereço da fábrica</b> (saída das rotas).</li><li><b>Corte padrão (véspera):</b> horário limite do pedido. Ex.: 16:00.</li><li><b>Pedido mínimo padrão (R$)</b> e <b>Preço do diesel (R$/l)</b>.</li><li><b>Dias sem entrega:</b> feriados no formato dia/mês. Ex.: 25/12, 01/01.</li><li><b>Dados da empresa na etiqueta:</b> marca, razão social, CNPJ e endereço.</li><li><b>Frase de conservação na etiqueta:</b> ex.: Conservar congelado a -18 °C ou mais frio.</li></ul>Toque em <b>Salvar dados da empresa</b>.',
+      alvo: 'input[name="emp"]',
+      ir: { rotulo: 'Abrir Empresa e equipe', acao: 'click:[data-a="config"]' } },
+    { t: 'Convide a equipe, um por um', tela: 'Empresa e equipe',
+      txt: 'Para cada pessoa:<ul><li><b>E-mail Google:</b> digite o e-mail dela. Ex.: nome@gmail.com.</li><li><b>Papel:</b> Gerente, Comercial, Vendedor, Logística, Entregador, Produção, Técnico ou Financeiro.</li></ul>Toque em <b>Convidar</b>. Cada um vê só as áreas do papel dele. Nada de acesso compartilhado.',
+      alvo: '#ee',
+      ir: { rotulo: 'Abrir Empresa e equipe', acao: 'click:[data-a="config"]' } },
+    { t: 'Cadastre os produtos', tela: 'Comercial · Produtos',
+      txt: 'Toque em <b>Comercial</b> e na aba <b>Produtos</b> destacada. Depois em <b>Novo produto</b>.',
+      alvo: '[data-sub="produtos"]',
+      ir: { rotulo: 'Ir para Comercial', acao: 'click:[data-go="comercial"]' } },
+    { t: 'Preencha o produto', tela: 'Comercial · Novo produto',
+      txt: 'Campo a campo:<ul><li><b>Nome:</b> ex.: Pão francês 50 g.</li><li><b>Categoria:</b> escolha.</li><li><b>Preço padrão do pacote (R$)</b>, <b>Peso do pacote (kg)</b> e <b>Unidades por pacote</b>.</li><li><b>Validade congelado (dias)</b> e deixe <b>À venda</b> marcado.</li><li><b>Ingredientes</b> e <b>Alergênicos</b>: como está no rótulo aprovado. Ex.: Contém glúten.</li></ul>Toque em <b>Salvar</b> e repita para todos os produtos.',
+      alvo: 'input[name="nome"]',
+      ir: { rotulo: 'Abrir o cadastro de produto', acao: 'fn:formProduto' } },
+    { t: 'Cadastre as regiões de entrega', tela: 'Logística · Regiões e dias',
+      txt: 'Toque em <b>Logística</b> e na aba <b>Regiões e dias</b> destacada. Depois em <b>Nova região</b>.',
+      alvo: '[data-sub="regioes"]',
+      ir: { rotulo: 'Ir para Logística', acao: 'click:[data-go="logistica"]' } },
+    { t: 'Preencha a região', tela: 'Logística · Nova região',
+      txt: 'Campo a campo:<ul><li><b>Nome da região:</b> ex.: Alto Tietê.</li><li><b>Cidades e bairros atendidos:</b> ex.: Suzano, Poá, Itaquaquecetuba.</li><li><b>Dias de entrega:</b> marque os dias da semana.</li><li><b>Corte na véspera:</b> horário limite. Ex.: 16:00.</li><li><b>Caminhão padrão:</b> escolha, se já cadastrou a frota.</li></ul>Toque em <b>Salvar</b> e repita. O pedido do cliente cai sozinho no próximo dia da região dele.',
+      alvo: 'input[name="nome"]',
+      ir: { rotulo: 'Abrir o cadastro de região', acao: 'fn:formRegiao' } },
+    { t: 'Cadastre os clientes', tela: 'Comercial · Clientes e preços',
+      txt: 'Toque em <b>Comercial</b> e na aba <b>Clientes e preços</b> destacada. Depois em <b>Novo cliente</b>. Confira duplicados e telefones antes.',
+      alvo: '[data-sub="clientes"]',
+      ir: { rotulo: 'Ir para Comercial', acao: 'click:[data-go="comercial"]' } },
+    { t: 'Preencha o cliente e a tabela dele', tela: 'Comercial · Novo cliente',
+      txt: 'Campo a campo:<ul><li><b>Nome da padaria ou mercado</b> e <b>CNPJ ou CPF</b>.</li><li><b>Contato</b> e <b>Telefone ou WhatsApp</b>.</li><li><b>Endereço</b>, <b>Bairro</b> e <b>Cidade</b>.</li><li><b>Distância da fábrica (km)</b>: entra no frete e na margem.</li><li><b>Região de entrega</b>, <b>Prazo para pagar (dias)</b> e <b>Pedido mínimo (R$)</b>.</li><li><b>Preço de cada produto</b> para este cliente: digite na tabela. Em branco vale o preço padrão.</li><li><b>Observações</b> e deixe <b>Cliente ativo</b> marcado.</li></ul>Toque em <b>Salvar</b> e repita. Preço por cliente antes do primeiro pedido evita retrabalho.',
+      alvo: 'input[name="nome"]',
+      ir: { rotulo: 'Abrir o cadastro de cliente', acao: 'fn:formCliente' } },
+    { t: 'Dê acesso ao portal do cliente', tela: 'Comercial · Cliente',
+      txt: 'Abra o cliente cadastrado. No campo do e-mail, digite o <b>e-mail Google da padaria</b> e toque em <b>Dar acesso</b>. Quando ela entrar com Google, cai direto no portal dela: faz pedido, vê receitas, guia de preparo e abre chamado. Só vê o dela.',
+      alvo: '#cvem',
+      ir: { rotulo: 'Ir para Clientes e preços', acao: 'click:[data-sub="clientes"]' } },
+    { t: 'Cadastre a frota', tela: 'Logística · Frota e km',
+      txt: 'Toque em <b>Logística</b>, na aba <b>Frota e km</b> e em <b>Caminhão</b>. Preencha:<ul><li><b>Nome:</b> ex.: Caminhão 1.</li><li><b>Placa</b> do veículo.</li><li><b>Meta de consumo (km/l):</b> ex.: 7,5.</li><li><b>Motorista principal:</b> nome dele.</li></ul>Toque em <b>Salvar</b> e repita para cada veículo.',
+      alvo: ['input[name="nome"]', '[data-sub="frota"]'],
+      ir: { rotulo: 'Abrir o cadastro de caminhão', acao: 'fn:formVeic' } },
+    { t: 'Cadastre as câmaras frias', tela: 'Produção · Câmaras frias',
+      txt: 'Toque em <b>Produção</b>, na aba <b>Câmaras frias</b> e em <b>Cadastrar câmara</b>. Preencha:<ul><li><b>Nome:</b> ex.: Câmara 3.</li><li><b>Tipo:</b> escolha.</li><li><b>Temperatura máxima (°C):</b> ex.: -18. Acima disso o app alerta.</li><li><b>Mínima (°C)</b> e <b>Capacidade (pacotes)</b>, se quiser.</li></ul>Toque em <b>Salvar</b> e repita.',
+      alvo: ['input[name="nome"]', '[data-sub="camara"]'],
+      ir: { rotulo: 'Abrir o cadastro de câmara', acao: 'fn:formCamara' } },
+    { t: 'Registre o primeiro lote', tela: 'Produção · Lotes e validade',
+      txt: 'Toque em <b>Novo lote</b> e preencha:<ul><li><b>Produto:</b> escolha.</li><li><b>Dia da produção:</b> a data de hoje.</li><li><b>Pacotes:</b> quantos saíram.</li><li><b>Câmara:</b> onde guardou.</li></ul>Toque em <b>Salvar lote</b>. Depois imprima as <b>Etiquetas</b> do lote e cole nos pacotes: o QR abre o guia de preparo no app.',
+      alvo: ['select[name="prod"]', '[data-sub="lotes"]'],
+      ir: { rotulo: 'Abrir o registro de lote', acao: 'fn:formLote' } },
+    { t: 'Registre a temperatura da câmara', tela: 'Produção · Câmaras frias',
+      txt: 'Toque em <b>Registrar temperatura</b> e preencha:<ul><li><b>Câmara:</b> escolha.</li><li><b>Hora</b> da leitura.</li><li><b>Temperatura (°C):</b> ex.: -20.</li><li><b>Responsável:</b> quem mediu.</li></ul>Toque em <b>Salvar</b> ou <b>Salvar e próxima câmara</b>. Faça isso todo dia, no mesmo horário.',
+      alvo: ['input[name="temp"]', '[data-sub="camara"]'],
+      ir: { rotulo: 'Abrir o registro de temperatura', acao: 'fn:formTemp' } },
+    { t: 'Cadastre os equipamentos em comodato', tela: 'Comodato e Técnico · Equipamentos',
+      txt: 'Toque em <b>Novo equipamento</b> e preencha:<ul><li><b>Tipo:</b> forno turbo, climatizadora, freezer…</li><li><b>Número de série</b>, <b>Marca</b> e <b>Modelo</b>.</li><li><b>Cliente onde está</b> e <b>Instalado em</b>.</li><li><b>Valor (R$)</b> do equipamento.</li><li><b>Compra mínima combinada por mês (R$)</b>.</li></ul>Toque em <b>Salvar</b>. Na ficha, colha a assinatura do contrato no celular e imprima a etiqueta com QR.',
+      alvo: ['select[name="tipo"]', '[data-sub="equips"]'],
+      ir: { rotulo: 'Abrir o cadastro de equipamento', acao: 'fn:formEquip' } },
+    { t: 'Teste um chamado de manutenção', tela: 'Comodato e Técnico · Chamados',
+      txt: 'Toque em <b>Abrir chamado</b> e preencha:<ul><li><b>Equipamento:</b> escolha.</li><li><b>O que está acontecendo?</b> ex.: o forno não chega na temperatura.</li><li><b>Foto</b>, se ajudar.</li></ul>Toque em <b>Enviar chamado</b>. O cliente também abre chamado pelo portal.',
+      alvo: ['textarea[name="prob"]', '[data-sub="chamados"]'],
+      ir: { rotulo: 'Abrir um chamado', acao: 'fn:abrirChamado' } },
+    { t: 'Cadastre receitas e o guia de preparo', tela: 'Treinamento · Receitas',
+      txt: 'Toque em <b>Nova receita</b> e preencha:<ul><li><b>Nome:</b> ex.: Pão com queijo torrado.</li><li><b>Produto base:</b> escolha.</li><li><b>Ingredientes</b>, um por linha.</li><li><b>Passo a passo</b>, um por linha.</li><li><b>Link do vídeo</b> e <b>Foto do pão pronto</b>, se tiver.</li></ul>Toque em <b>Salvar</b>. Em <b>Guia de preparo</b>, cadastre as etapas com minutos e temperatura: o cliente segue com cronômetro.',
+      alvo: ['input[name="nome"]', '[data-sub="receitas"]'],
+      ir: { rotulo: 'Abrir o cadastro de receita', acao: 'fn:formReceita' } },
+    { t: 'Registre quem foi treinado', tela: 'Treinamento · Treinados',
+      txt: 'Toque em <b>Registrar treinamento</b> e preencha:<ul><li><b>Cliente</b> e <b>Dia</b>.</li><li><b>Pessoa treinada</b> e <b>Instrutor</b>.</li><li><b>Produtos</b> e <b>O que foi visto</b>: marque.</li><li><b>Assinatura de quem foi treinado</b>: assina na tela.</li></ul>Toque em <b>Salvar</b>.',
+      alvo: ['input[name="pessoa"]', '[data-sub="treinados"]'],
+      ir: { rotulo: 'Ir para Treinamento', acao: 'click:[data-go="treino"]' } },
+    { t: 'Lance insumos e custos', tela: 'Custos e Financeiro',
+      txt: 'Em <b>Insumos e matéria-prima</b>, toque em <b>Novo insumo</b>: <b>Nome</b>, <b>Unidade</b> e <b>Preço por unidade</b>. Em <b>Custos fixos e variáveis</b>, toque em <b>Novo custo</b>: <b>Nome</b>, <b>Tipo</b> e <b>Valor por mês</b> ou <b>% da venda</b>. Em <b>Custo por kg</b>, informe direto ou monte pela receita. Aí <b>Margem e lucro</b> por cliente e <b>Contas a receber</b> passam a valer.',
+      alvo: ['input[name="nome"]', '[data-sub="insumos"]'],
+      ir: { rotulo: 'Ir para Custos e Financeiro', acao: 'click:[data-go="financeiro"]' } },
+    { t: 'Faça um pedido de teste', tela: 'Comercial · Pedidos',
+      txt: 'Toque em <b>Novo pedido</b> e preencha:<ul><li><b>Cliente:</b> escolha.</li><li><b>Pacotes</b> de cada produto: use + e − ou digite a quantidade.</li><li><b>Observação:</b> opcional.</li></ul>Confira o total com o preço da tabela do cliente e toque em <b>Salvar pedido</b>. Pedido abaixo do mínimo é avisado. Da próxima vez, <b>Repetir o último pedido</b> resolve em poucos toques.',
+      alvo: ['#pcli', '[data-sub="pedidos"]'],
+      ir: { rotulo: 'Abrir um novo pedido', acao: 'fn:formPedido' } },
+    { t: 'Confira a programação da produção', tela: 'Produção · Programação',
+      txt: 'Escolha o <b>dia de entrega</b> e confira a <b>produção somada por produto</b>: pacotes, unidades, kg e o que já foi produzido. Imprima para a equipe da produção.',
+      alvo: '[data-sub="programa"]',
+      ir: { rotulo: 'Ir para Produção', acao: 'click:[data-go="producao"]' } },
+    { t: 'Rota, romaneio e entrega', tela: 'Logística · Rotas do dia',
+      txt: 'As entregas do dia vêm agrupadas por região. Toque em <b>Romaneio</b> para imprimir a carga, em <b>Marcar como carregado</b> ao sair e abra a <b>rota no mapa</b>. Na entrega, o entregador confirma com foto, assinatura e devolução pelo celular dele.',
+      alvo: '[data-sub="rotas"]',
+      ir: { rotulo: 'Ir para Logística', acao: 'click:[data-go="logistica"]' } },
+    { t: 'Registre viagem e abastecimento', tela: 'Logística · Frota e combustível',
+      txt: 'Em <b>Registrar viagem</b>: <b>Dia</b>, <b>Caminhão</b>, <b>Regiões</b>, <b>Motorista</b>, <b>Km na saída</b> e, na volta, <b>Km na volta</b>. Em <b>Registrar abastecimento</b>: <b>Caminhão</b>, <b>Km do painel</b>, <b>Litros</b>, <b>Valor pago</b>, <b>Posto</b> e foto do cupom. O app compara o consumo km/l com a meta.',
+      alvo: ['input[name="kmSai"]', '[data-sub="frota"]'],
+      ir: { rotulo: 'Ir para Logística', acao: 'click:[data-go="logistica"]' } },
+    { t: 'Confira as telas de cada perfil', tela: 'Celular de cada um',
+      txt: 'Vendedor faz pedido e vê os clientes dele. Entregador vê rota, km e abastecimento. Cliente usa o portal. No modo teste, use <b>Ver como</b> no topo para conferir cada tela antes de liberar a equipe.',
+      alvo: '#verComo' },
+    { t: 'Painel do dia e alertas', tela: 'Início',
+      txt: 'O <b>Painel do dia</b> avisa: pedido novo, conta vencida, chamado aberto, câmara fora da faixa, lote vencendo e consumo abaixo da meta. Toque no alerta para resolver na tela certa. O olho no topo mostra ou esconde os valores em dinheiro.',
+      alvo: '[data-go="inicio"]',
+      ir: { rotulo: 'Ir para o Início', acao: 'click:[data-go="inicio"]' } },
+    { t: 'Teste uma semana em paralelo', tela: 'Início',
+      txt: 'Use o app junto com o jeito atual por <b>uma semana</b>. Todo dia confira pedido, produção, rota e entrega. Vendedor testa sem internet; entregador testa foto e assinatura. Corrija preço, rota e mínimo antes da virada.',
+      alvo: '[data-go="inicio"]',
+      ir: { rotulo: 'Ir para o Início', acao: 'click:[data-go="inicio"]' } },
+    { t: 'Virada e rotina', tela: 'Início',
+      txt: 'No dia combinado, o app vira a fonte oficial e o cliente recebe o portal. Rotina: <b>todo dia</b> pedidos, corte, produção, rotas e temperatura; <b>toda semana</b> contas a receber e consumo; <b>todo mês</b> margem por cliente e custo por kg. Em 7 e 30 dias, revise os números.',
+      alvo: '[data-go="inicio"]',
+      ir: { rotulo: 'Ir para o Início', acao: 'click:[data-go="inicio"]' } },
+    { t: 'Fiscal é em breve', tela: 'Fiscal · em breve',
+      txt: 'A área <b>Fiscal</b> está marcada <b>em breve</b>, sem cálculo: nota fiscal, imposto, boleto e PIX automáticos entram numa próxima etapa, com o contador. Não prometa isso ao cliente.',
+      alvo: '[data-go="fiscal"]',
+      ir: { rotulo: 'Ver a área Fiscal', acao: 'click:[data-go="fiscal"]' } }
+  ]
+};
+
+</script>
+<script>
+/* Guia de implantação interativo — checklist + spotlight no elemento real.
+   Modelo (benchmark 30/12/2026): checklist persistente com índice e progresso
+   salvo + destaque/recorte no elemento real da tela + balão curto posicionado
+   SEM cobrir o campo/botão indicado + rolagem até o elemento + guia recolhe
+   ao digitar + retomar/recomeçar ao voltar. Sem overlay de tela cheia. */
+(function () {
+  'use strict';
+  var CFG = window.GUIA_IMPLANTACAO;
+  if (!CFG || window.__guiaImplantacao) return;
+  window.__guiaImplantacao = true;
+  var KEY = 'guia-implantacao:' + CFG.id + ':v1';
+  var C = CFG.cores; // {fundo, destaque, textoDestaque}
+  var estado = ler() || { etapa: 0, feitas: [], concluido: false };
+  var aberto = false, recolhido = false, timer = null, alvoAtual = null;
+
+  function ler() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function salvar() { try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {} }
+  function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var css = [
+    '.gi-btn{position:fixed;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:2147483000;',
+    'background:' + C.fundo + ';color:#fff;border:2px solid ' + C.destaque + ';border-radius:999px;',
+    'padding:11px 16px;font:700 15px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;',
+    'box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;max-width:62vw;text-align:center}',
+    '.gi-btn:active{transform:scale(.97)}',
+    '.gi-anel{position:fixed;z-index:2147483001;pointer-events:none;border:3px solid ' + C.destaque + ';',
+    'border-radius:14px;box-shadow:0 0 0 9999px rgba(6,18,32,.55),0 0 0 6px rgba(255,255,255,.25);transition:all .25s ease}',
+    '.gi-balao{position:fixed;left:10px;right:10px;z-index:2147483002;background:#fff;color:#14202e;',
+    'border-radius:18px;box-shadow:0 14px 44px rgba(0,0,0,.4);padding:14px 16px 12px;',
+    'font:400 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-height:52vh;overflow:auto}',
+    '.gi-balao h3{margin:2px 0 2px;font-size:20px;line-height:1.25}',
+    '.gi-tela{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:' + C.fundo + '}',
+    '.gi-txt{margin:6px 0 4px}.gi-txt li{margin:4px 0}.gi-txt ul{margin:4px 0;padding-left:20px}',
+    '.gi-prog{height:8px;background:#e4eaf1;border-radius:99px;overflow:hidden;margin:8px 0 4px}',
+    '.gi-prog i{display:block;height:100%;background:' + C.destaque + ';border-radius:99px;transition:width .3s}',
+    '.gi-num{font-size:13px;color:#5a6b7d;font-weight:600}',
+    '.gi-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}',
+    '.gi-acoes button{flex:1 1 auto;min-height:48px;border-radius:12px;border:2px solid ' + C.fundo + ';',
+    'background:#fff;color:' + C.fundo + ';font:700 16px system-ui,sans-serif;padding:10px 12px;cursor:pointer}',
+    '.gi-acoes button.gi-prim{background:' + C.fundo + ';color:#fff;border-color:' + C.fundo + '}',
+    '.gi-acoes button.gi-ir{background:' + C.destaque + ';color:' + C.textoDestaque + ';border-color:' + C.destaque + ';flex-basis:100%}',
+    '.gi-acoes button:disabled{opacity:.4}',
+    '.gi-topo{display:flex;align-items:flex-start;gap:8px}.gi-topo .gi-x{margin-left:auto;flex:0 0 auto;',
+    'width:40px;height:40px;border-radius:50%;border:0;background:#eef2f7;font-size:19px;cursor:pointer;color:#14202e}',
+    '.gi-lista{list-style:none;margin:8px 0 0;padding:0}',
+    '.gi-lista button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#f4f7fb;',
+    'border:1px solid #dbe4ee;border-radius:12px;padding:12px;margin:0 0 8px;font:600 16px/1.3 system-ui,sans-serif;color:#14202e;cursor:pointer}',
+    '.gi-lista button.gi-atual{border-color:' + C.destaque + ';background:#fff;box-shadow:0 0 0 2px ' + C.destaque + '}',
+    '.gi-lista .gi-ok{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#dbe4ee;color:#5a6b7d;',
+    'display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}',
+    '.gi-lista .gi-feita .gi-ok{background:' + C.fundo + ';color:#fff}',
+    '.gi-mini{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:2147483002;',
+    'background:' + C.fundo + ';color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;',
+    'font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}',
+    '.gi-mini button{flex:0 0 auto;min-height:44px;border-radius:10px;border:0;padding:8px 14px;',
+    'font:700 15px system-ui,sans-serif;cursor:pointer;background:' + C.destaque + ';color:' + C.textoDestaque + '}',
+    '.gi-mini .gi-mini-txt{flex:1;cursor:pointer}',
+    '@media (min-width:700px){.gi-balao{left:auto;right:16px;width:430px}.gi-mini{left:auto;width:430px}}'
+  ].join('');
+  var style = el('style'); style.textContent = css; document.head.appendChild(style);
+
+  var btn = el('button', 'gi-btn', '🧭 Guia de implantação');
+  btn.type = 'button'; btn.setAttribute('aria-label', 'Abrir o guia de implantação');
+  document.body.appendChild(btn);
+  btn.addEventListener('click', function () { abrir(true); });
+
+  var anel = null, balao = null, mini = null;
+
+  function limpar() {
+    [anel, balao, mini].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+    anel = balao = mini = null; alvoAtual = null;
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+  function fechar() { aberto = false; recolhido = false; limpar(); btn.style.display = ''; }
+
+  function acharAlvo(passo) {
+    var sels = passo.alvo ? (Array.isArray(passo.alvo) ? passo.alvo : [passo.alvo]) : [];
+    for (var i = 0; i < sels.length; i++) {
+      var lista;
+      try { lista = document.querySelectorAll(sels[i]); } catch (e) { continue; }
+      for (var j = 0; j < lista.length; j++) {
+        var n = lista[j];
+        if (n.closest && n.closest('.gi-balao,.gi-mini,.gi-btn')) continue;
+        var r = n.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4 && n.offsetParent !== null || r.width > 4 && getComputedStyle(n).position === 'fixed') return n;
+      }
+    }
+    return null;
+  }
+
+  function executar(acao) {
+    if (!acao) return;
+    try {
+      if (acao.indexOf('click:') === 0) {
+        var n = document.querySelector(acao.slice(6));
+        if (n) n.click();
+      } else if (acao.indexOf('fn:') === 0) {
+        var p = acao.slice(3).split(':');
+        if (typeof window[p[0]] === 'function') window[p[0]](p[1]);
+      } else if (acao.indexOf('text:') === 0) {
+        var q = acao.slice(5).split('|');
+        var els = document.querySelectorAll(q[0]);
+        for (var i = 0; i < els.length; i++) {
+          if ((els[i].textContent || '').replace(/\s+/g, ' ').indexOf(q[1]) >= 0) { els[i].click(); break; }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function cabecalho(titulo, tela) {
+    return '<div class="gi-topo"><div><div class="gi-tela">' + esc(tela || CFG.nome) + '</div>' +
+      '<h3>' + esc(titulo) + '</h3></div>' +
+      '<button type="button" class="gi-x" data-gi="sair" aria-label="Sair do guia">✕</button></div>';
+  }
+  function progresso() {
+    var n = CFG.etapas.length, i = Math.min(estado.etapa, n - 1);
+    return '<div class="gi-prog"><i style="width:' + Math.round(((i + 1) / n) * 100) + '%"></i></div>' +
+      '<div class="gi-num">Etapa ' + (i + 1) + ' de ' + n + ' · ' + estado.feitas.length + ' feita(s)</div>';
+  }
+
+  function mostrarBalao(html) {
+    limpar();
+    balao = el('div', 'gi-balao', html);
+    balao.setAttribute('role', 'dialog'); balao.setAttribute('aria-label', 'Guia de implantação');
+    document.body.appendChild(balao);
+    balao.addEventListener('click', aoClicar);
+    return balao;
+  }
+
+  function aoClicar(e) {
+    var b = e.target.closest('[data-gi]');
+    if (!b) return;
+    var a = b.getAttribute('data-gi');
+    if (a === 'sair') { salvar(); fechar(); }
+    else if (a === 'retomar') { mostrarEtapa(); }
+    else if (a === 'recomecar') { estado = { etapa: 0, feitas: [], concluido: false }; salvar(); mostrarEtapa(); }
+    else if (a === 'agora-nao') { fechar(); }
+    else if (a === 'indice') { mostrarIndice(); }
+    else if (a === 'voltar') { if (estado.etapa > 0) estado.etapa--; salvar(); mostrarEtapa(); }
+    else if (a === 'proxima') { avancar(); }
+    else if (a === 'ir') {
+      var passo = CFG.etapas[estado.etapa];
+      if (passo && passo.ir) { executar(passo.ir.acao); setTimeout(function () { posicionar(true); }, 450); }
+    } else if (a.indexOf('pular:') === 0) {
+      estado.etapa = parseInt(a.slice(6), 10) || 0; estado.concluido = false; salvar(); mostrarEtapa();
+    } else if (a === 'expandir') { recolhido = false; mostrarEtapa(); }
+  }
+
+  function avancar() {
+    var i = estado.etapa;
+    if (estado.feitas.indexOf(i) < 0) estado.feitas.push(i);
+    if (i >= CFG.etapas.length - 1) { estado.concluido = true; salvar(); mostrarConclusao(); return; }
+    estado.etapa = i + 1; salvar(); mostrarEtapa();
+  }
+
+  function abrir(perguntar) {
+    aberto = true; recolhido = false; btn.style.display = 'none';
+    var comecou = estado.feitas.length > 0 || estado.etapa > 0;
+    if (perguntar && estado.concluido) { mostrarConclusao(); return; }
+    if (perguntar && comecou) {
+      mostrarBalao(cabecalho('Você já começou o guia', CFG.nome) +
+        '<div class="gi-txt">Você parou na <b>etapa ' + (estado.etapa + 1) + ' de ' + CFG.etapas.length +
+        '</b>: ' + esc(CFG.etapas[estado.etapa].t) + '.</div>' + progresso() +
+        '<div class="gi-acoes"><button type="button" class="gi-prim" data-gi="retomar">Retomar de onde parou</button>' +
+        '<button type="button" data-gi="recomecar">Começar do início</button>' +
+        '<button type="button" data-gi="indice">Ver o índice</button></div>');
+      posicionarBalao(null);
+      return;
+    }
+    mostrarEtapa();
+  }
+
+  function mostrarIndice() {
+    var itens = CFG.etapas.map(function (p, i) {
+      var feita = estado.feitas.indexOf(i) >= 0;
+      return '<li><button type="button" data-gi="pular:' + i + '" class="' +
+        (i === estado.etapa ? 'gi-atual ' : '') + (feita ? 'gi-feita' : '') + '">' +
+        '<span class="gi-ok">' + (feita ? '✓' : (i + 1)) + '</span><span>' + esc(p.t) +
+        '<br><small>' + esc(p.tela || '') + '</small></span></button></li>';
+    }).join('');
+    mostrarBalao(cabecalho('Índice de etapas', CFG.nome) + progresso() +
+      '<div class="gi-txt">Toque numa etapa para ir direto a ela. Você pode voltar aqui quando quiser.</div>' +
+      '<ul class="gi-lista">' + itens + '</ul>' +
+      '<div class="gi-acoes"><button type="button" class="gi-prim" data-gi="retomar">Voltar à etapa atual</button>' +
+      '<button type="button" data-gi="recomecar">Começar do início</button></div>');
+    posicionarBalao(null);
+  }
+
+  function mostrarConclusao() {
+    mostrarBalao(cabecalho('Implantação completa 🎉', CFG.nome) +
+      '<div class="gi-txt">Você passou por todas as <b>' + CFG.etapas.length + ' etapas</b>. ' +
+      esc(CFG.fim || 'O app está pronto para o dia a dia.') + '</div>' + progresso() +
+      '<div class="gi-acoes"><button type="button" class="gi-prim" data-gi="sair">Fechar e usar o app</button>' +
+      '<button type="button" data-gi="recomecar">Refazer o guia</button>' +
+      '<button type="button" data-gi="indice">Ver o índice</button></div>');
+    posicionarBalao(null);
+  }
+
+  function mostrarEtapa() {
+    recolhido = false;
+    var i = estado.etapa, passo = CFG.etapas[i];
+    if (!passo) { mostrarConclusao(); return; }
+    var ultima = i >= CFG.etapas.length - 1;
+    var html = cabecalho(passo.t, passo.tela) +
+      '<div class="gi-txt">' + passo.txt + '</div>' + progresso() +
+      '<div class="gi-acoes">' +
+      (passo.ir ? '<button type="button" class="gi-ir" data-gi="ir">➜ ' + esc(passo.ir.rotulo) + '</button>' : '') +
+      '<button type="button" data-gi="voltar"' + (i === 0 ? ' disabled' : '') + '>‹ Voltar</button>' +
+      '<button type="button" data-gi="indice">☰ Índice</button>' +
+      '<button type="button" class="gi-prim" data-gi="proxima">' + (ultima ? '✓ Já fiz — concluir' : '✓ Já fiz / Próxima') + '</button>' +
+      '</div>';
+    mostrarBalao(html);
+    posicionar(true);
+    timer = setInterval(function () { if (aberto && !recolhido) posicionar(false); }, 700);
+  }
+
+  /* Posiciona o anel no elemento real e o balão SEM cobrir esse elemento:
+     rola a tela até o elemento ficar visível, põe o balão abaixo dele se
+     houver espaço, senão acima; sem espaço nos dois lados, recolhe. */
+  function posicionar(rolar) {
+    if (!balao) return;
+    var passo = CFG.etapas[estado.etapa];
+    var alvo = passo ? acharAlvo(passo) : null;
+    alvoAtual = alvo;
+    if (!alvo) {
+      if (anel) { anel.remove(); anel = null; }
+      posicionarBalao(null);
+      return;
+    }
+    var r = alvo.getBoundingClientRect();
+    var vh = window.innerHeight;
+    if (rolar && (r.top < 70 || r.bottom > vh - 70)) {
+      try { alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { alvo.scrollIntoView(); }
+      setTimeout(function () { if (aberto && !recolhido) posicionar(false); }, 420);
+    }
+    r = alvo.getBoundingClientRect();
+    if (!anel) { anel = el('div', 'gi-anel'); document.body.appendChild(anel); }
+    var pad = 6;
+    anel.style.left = Math.max(2, r.left - pad) + 'px';
+    anel.style.top = Math.max(2, r.top - pad) + 'px';
+    anel.style.width = Math.min(window.innerWidth - 4, r.width + pad * 2) + 'px';
+    anel.style.height = (r.height + pad * 2) + 'px';
+    posicionarBalao(r);
+  }
+
+  function posicionarBalao(r) {
+    if (!balao) return;
+    var vh = window.innerHeight, bh = balao.offsetHeight;
+    balao.style.top = ''; balao.style.bottom = '';
+    if (!r) { // sem alvo na tela: balão embaixo, acima da barra inferior
+      balao.style.bottom = 'calc(84px + env(safe-area-inset-bottom,0px))';
+      return;
+    }
+    var abaixo = vh - r.bottom - 14, acima = r.top - 14;
+    if (abaixo >= Math.min(bh, 240)) {
+      balao.style.top = (r.bottom + 12) + 'px';
+      balao.style.maxHeight = Math.max(170, abaixo - 8) + 'px';
+    } else if (acima >= Math.min(bh, 240)) {
+      balao.style.bottom = (vh - r.top + 12) + 'px';
+      balao.style.maxHeight = Math.max(170, acima - 8) + 'px';
+    } else if (abaixo >= acima && abaixo > 150) {
+      balao.style.top = (r.bottom + 12) + 'px';
+      balao.style.maxHeight = (abaixo - 8) + 'px';
+    } else if (acima > 150) {
+      balao.style.bottom = (vh - r.top + 12) + 'px';
+      balao.style.maxHeight = (acima - 8) + 'px';
+    } else {
+      recolher(); // elemento grande demais: guia vira barrinha no topo
+    }
+  }
+
+  /* Ao digitar (teclado aberto), o guia recolhe para uma barrinha no topo:
+     o campo real fica livre e visível. Toque na barrinha para reabrir. */
+  function recolher() {
+    if (!aberto || recolhido) return;
+    recolhido = true;
+    var passo = CFG.etapas[estado.etapa];
+    var titulo = passo ? passo.t : 'Guia';
+    limpar();
+    mini = el('div', 'gi-mini',
+      '<span class="gi-mini-txt" data-gi="expandir">🧭 Etapa ' + (estado.etapa + 1) + '/' + CFG.etapas.length +
+      ' · ' + esc(titulo) + '<br><small>Digite no campo destacado. Toque aqui para ver a instrução.</small></span>' +
+      '<button type="button" data-gi="proxima">✓ Já fiz</button>');
+    document.body.appendChild(mini);
+    mini.addEventListener('click', aoClicar);
+    // mantém o anel no campo enquanto digita
+    if (passo) {
+      var alvo = acharAlvo(passo);
+      if (alvo) {
+        var r = alvo.getBoundingClientRect();
+        anel = el('div', 'gi-anel');
+        anel.style.left = Math.max(2, r.left - 6) + 'px';
+        anel.style.top = Math.max(2, r.top - 6) + 'px';
+        anel.style.width = (r.width + 12) + 'px';
+        anel.style.height = (r.height + 12) + 'px';
+        document.body.appendChild(anel);
+      }
+    }
+  }
+
+  document.addEventListener('focusin', function (e) {
+    if (!aberto || recolhido) return;
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !(t.closest && t.closest('.gi-balao'))) {
+      setTimeout(recolher, 60);
+    }
+  }, true);
+  window.addEventListener('resize', function () { if (aberto && !recolhido) posicionar(false); });
+  window.addEventListener('scroll', function () {
+    if (aberto && !recolhido && alvoAtual) posicionar(false);
+  }, { passive: true });
+
+  /* Ao voltar ao app com o guia pela metade, pergunta se retoma. */
+  function perguntarAoVoltar() {
+    var comecou = estado.feitas.length > 0 || estado.etapa > 0;
+    if (!comecou || estado.concluido) return;
+    aberto = true; btn.style.display = 'none';
+    mostrarBalao(cabecalho('Continuar o guia?', CFG.nome) +
+      '<div class="gi-txt">Você parou na <b>etapa ' + (estado.etapa + 1) + ' de ' + CFG.etapas.length +
+      '</b>: ' + esc(CFG.etapas[estado.etapa].t) + '.</div>' + progresso() +
+      '<div class="gi-acoes"><button type="button" class="gi-prim" data-gi="retomar">Retomar de onde parou</button>' +
+      '<button type="button" data-gi="recomecar">Começar do início</button>' +
+      '<button type="button" data-gi="agora-nao">Agora não</button></div>');
+    posicionarBalao(null);
+  }
+  setTimeout(perguntarAoVoltar, 1600);
+
+  window.GuiaImplantacao = { abrir: function () { abrir(true); }, fechar: fechar };
+})();
+
+</script>
+<style>.gi-acoes{position:sticky;bottom:-12px;background:#fff;padding:8px 0 12px;margin-bottom:-12px}</style>
+<script>
+/* Ao abrir o guia de implantação, fecha folha do app que esteja por cima
+   (ex.: guia rápido do Arena Total) para não empilhar dois guias. */
+document.addEventListener('click',function(e){
+  if(e.target.closest&&e.target.closest('.gi-btn')){
+    var sh=document.getElementById('sheet');
+    if(sh&&sh.classList.contains('on')&&/Guia rápido/.test(sh.textContent))sh.classList.remove('on');
+  }
+},true);
+new MutationObserver(function(){document.querySelectorAll('.gi-x').forEach(function(b){if(b.textContent!=='×')b.textContent='×'})}).observe(document.body,{childList:true,subtree:true});
+</script>
+<!-- /guia-implantacao-30-12 -->
 </body>
 </html>
